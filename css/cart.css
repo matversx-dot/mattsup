@@ -1,0 +1,233 @@
+/* ==========================================================================
+   MattSUP · Carrito lateral
+   Requiere: tokens.css, base.css, components.css, motion.css
+   Marcado: lo genera js/components/cart-drawer.js (aside#ms-cart.ms-drawer)
+   Índice: insignia del contador · panel · línea de producto · esqueleto ·
+           estados · pie con totales · pantallas bajas
+   ========================================================================== */
+
+/* ---- Insignia del contador -----------------------------------------------------
+   Cualquier elemento con [data-ms-cart-count]. Se anima la propiedad `scale`
+   (y no `transform`) para no pisar la posición que le dé su propio componente. */
+@keyframes ms-cart-pop {
+  0% { scale: 1; }
+  40% { scale: 1.22; }
+  100% { scale: 1; }
+}
+[data-ms-cart-count].is-pop { animation: ms-cart-pop var(--ms-dur-3) var(--ms-ease-out); }
+
+/* ---- Panel -------------------------------------------------------------------- */
+/* Luz ambiental en la cabecera: da profundidad sin iluminar todo el panel. */
+.ms-cart::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(var(--ms-sp-9) * 2);
+  background: radial-gradient(90% 100% at 85% 0%, var(--ms-c-cyan-a08), transparent 70%);
+  pointer-events: none;
+}
+.ms-cart__head { padding-inline: var(--ms-sp-4); }
+.ms-cart__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ms-sp-1) var(--ms-sp-3);
+  min-width: 0;
+}
+.ms-cart__units {
+  font-size: var(--ms-fs-14);
+  font-variant-numeric: tabular-nums;
+  color: var(--ms-c-text-3);
+  white-space: nowrap;
+}
+.ms-cart__body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--ms-sp-4);
+}
+.ms-cart__list {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- Línea de producto -----------------------------------------------------------
+   Miniatura a la izquierda; nombre, precio unitario y botón de quitar arriba;
+   cantidad e importe de la línea debajo.                                         */
+.ms-cart__row {
+  display: grid;
+  grid-template-columns: var(--ms-sp-8) minmax(0, 1fr) auto;
+  grid-template-areas:
+    "thumb info remove"
+    "thumb controls controls";
+  align-items: start;
+  gap: var(--ms-sp-3);
+  padding-block: var(--ms-sp-4);
+  border-bottom: var(--ms-border);
+  animation: ms-fade-up var(--ms-dur-3) var(--ms-ease-out) both;
+}
+.ms-cart__row:last-child { border-bottom: 0; }
+
+.ms-cart__thumb {
+  grid-area: thumb;
+  display: block;
+  width: var(--ms-sp-8);
+  border-radius: var(--ms-r-sm);
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-cart__photo { width: var(--ms-sp-8); border-radius: var(--ms-r-sm); }
+.ms-cart__photo.ms-photo--placeholder { padding: 0; }
+
+.ms-cart__info {
+  grid-area: info;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--ms-sp-1);
+  min-width: 0;
+}
+.ms-cart__name {
+  justify-self: stretch;
+  min-width: 0;
+  font: 600 var(--ms-fs-16) / var(--ms-lh-snug) var(--ms-font-display);
+  color: var(--ms-c-text);
+}
+.ms-cart__name-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: var(--ms-r-sm);
+  text-align: left;
+}
+/* Amplía la zona táctil del nombre sin separar más las líneas de texto. */
+.ms-cart__name-btn::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ms-sp-2) * -1) 0;
+}
+.ms-cart__name-btn:hover { color: var(--ms-c-cyan-soft); }
+.ms-cart__name-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ms-cart__unit {
+  font-size: var(--ms-fs-14);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--ms-c-text-3);
+}
+.ms-cart__flag { margin-top: var(--ms-sp-1); }
+
+/* El icono queda alineado con el borde derecho del contenido; el botón
+   conserva sus 44 px de zona táctil.                                           */
+.ms-cart__remove {
+  grid-area: remove;
+  margin: calc(var(--ms-sp-3) * -1) calc(var(--ms-sp-3) * -1) 0 0;
+}
+.ms-cart__remove:hover {
+  border-color: transparent;
+  background: var(--ms-c-danger-a14);
+  color: var(--ms-c-danger);
+  box-shadow: none;
+}
+
+.ms-cart__controls {
+  grid-area: controls;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-2);
+  min-width: 0;
+}
+/* Selector de cantidad con botones de 44 px en pantallas táctiles. */
+.ms-cart__qty {
+  grid-template-columns: var(--ms-h-control) minmax(var(--ms-h-control-sm), auto) var(--ms-h-control);
+  height: var(--ms-h-control);
+}
+/* El selector recorta su contenido: el foco se dibuja hacia dentro. */
+.ms-cart__qty button:focus-visible { outline-offset: -3px; }
+.ms-cart__line-total { margin-left: auto; font-size: var(--ms-fs-16); }
+.ms-cart__hint {
+  flex: 1 0 100%;
+  font-size: var(--ms-fs-14);
+  line-height: 1.4;
+  color: var(--ms-c-text-3);
+}
+
+@media (hover: hover) {
+  .ms-cart__thumb:hover .ms-cart__photo > img { transform: scale(1.06); }
+}
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .ms-cart__qty {
+    grid-template-columns: var(--ms-h-control-sm) minmax(var(--ms-h-control-sm), auto) var(--ms-h-control-sm);
+    height: var(--ms-h-control-sm);
+  }
+}
+
+/* ---- Esqueleto (mientras el catálogo resuelve las líneas) ------------------------- */
+.ms-cart__row--skeleton { animation: none; }
+.ms-cart__sk { height: var(--ms-fs-14); }
+.ms-cart__sk--photo {
+  grid-area: thumb;
+  width: var(--ms-sp-8);
+  height: var(--ms-sp-8);
+}
+.ms-cart__sk--name { width: 82%; height: var(--ms-fs-16); }
+.ms-cart__sk--unit { width: 44%; }
+.ms-cart__sk--qty {
+  width: calc(var(--ms-h-control) * 3);
+  max-width: 60%;
+  height: var(--ms-h-control);
+}
+.ms-cart__sk--total { width: var(--ms-sp-8); height: var(--ms-fs-16); }
+
+/* ---- Estados: vacío y error ---------------------------------------------------------- */
+.ms-cart__state {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  padding-block: var(--ms-sp-5);
+  animation: ms-fade-in var(--ms-dur-3) var(--ms-ease-out) both;
+}
+
+/* ---- Pie con totales y acciones --------------------------------------------------------- */
+.ms-cart__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-4);
+  padding-inline: var(--ms-sp-4);
+}
+.ms-totals__row .ms-cart__saving { color: var(--ms-c-success); }
+.ms-cart__grand { font-size: var(--ms-fs-24); }
+.ms-cart__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-2);
+}
+/* El texto puede partirse en dos líneas en pantallas de 320 px. */
+.ms-cart__cta {
+  min-height: var(--ms-h-control-lg);
+  padding-block: var(--ms-sp-2);
+  white-space: normal;
+}
+
+@media (min-width: 640px) {
+  .ms-cart__head,
+  .ms-cart__foot { padding-inline: var(--ms-sp-5); }
+  .ms-cart__body { padding-inline: var(--ms-sp-5); }
+  .ms-cart__line-total { font-size: var(--ms-fs-18); }
+}
+
+/* ---- Pantallas muy bajas (móvil en horizontal) --------------------------------------------
+   Cabecera, lista y pie se desplazan juntos para que la lista no quede aplastada. */
+@media (max-height: 540px) {
+  .ms-cart { overflow-y: auto; overscroll-behavior: contain; }
+  .ms-cart__body { flex: none; overflow: visible; }
+}

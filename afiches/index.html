@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es" data-ms-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05080d">
+  <title>MattSUP · Kit de afiches</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/motion.css">
+  <link rel="stylesheet" href="../css/afiches.css">
+
+  <script defer src="../js/core/core.js"></script>
+  <script defer src="../js/core/icons.js"></script>
+  <script defer src="../js/core/overlay.js"></script>
+  <script defer src="../js/core/feedback.js"></script>
+  <script defer src="../js/config/store-config.js"></script>
+  <script defer src="../js/data/catalog-seed.js"></script>
+  <script defer src="../js/data/catalog.js"></script>
+  <script defer src="../js/afiches/afiches-kit.js"></script>
+</head>
+<body>
+  <header class="ms-kit-bar">
+    <div class="ms-container ms-kit-bar__inner">
+      <img class="ms-kit-bar__logo" src="../assets/img/logo-mattsup.png" alt="MattSUP" width="264" height="76" decoding="async">
+      <h1 class="ms-kit-bar__title">Kit de afiches</h1>
+      <span class="ms-status ms-status--plain ms-kit-bar__tag">Herramienta interna</span>
+    </div>
+  </header>
+
+  <main class="ms-container ms-kit" id="ms-kit">
+    <noscript>
+      <p class="ms-note ms-note--warning ms-kit__noscript">
+        <svg class="ms-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>
+        <span>Esta herramienta necesita JavaScript para generar las piezas. Actívalo en tu navegador y vuelve a cargar la página.</span>
+      </p>
+    </noscript>
+
+    <div class="ms-kit__layout">
+
+      <!-- ================= Controles ================= -->
+      <form class="ms-surface ms-kit__controls ms-enter" id="ms-kit-form" aria-labelledby="ms-kit-controls-title" novalidate autocomplete="off">
+        <h2 class="ms-sr-only" id="ms-kit-controls-title">Controles de la pieza</h2>
+
+        <p class="ms-note ms-note--accent">
+          <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-info"/></svg>
+          <span>Los afiches usan la fotografía, el nombre y el precio reales del catálogo. El texto promocional lo escribes tú.</span>
+        </p>
+
+        <p class="ms-note ms-note--integration" id="ms-kit-seed-note" hidden>
+          <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg>
+          <span><strong>Punto de integración.</strong> El kit lee el catálogo de referencia de la propuesta. Cuando se conecte el catálogo dinámico, aquí aparecerán sus productos sin cambiar nada más.</span>
+        </p>
+
+        <fieldset class="ms-kit__fieldset" id="ms-kit-fieldset" disabled>
+          <legend class="ms-sr-only">Opciones de la pieza</legend>
+
+          <!-- Pieza -->
+          <div class="ms-kit__group">
+            <h3 class="ms-divider">Pieza</h3>
+
+            <div class="ms-field">
+              <label class="ms-field__label" for="ms-kit-product">Producto</label>
+              <select class="ms-select" id="ms-kit-product" name="product" aria-describedby="ms-kit-product-info">
+                <option value="">Cargando el catálogo…</option>
+              </select>
+              <div class="ms-kit__product" id="ms-kit-product-info"></div>
+            </div>
+
+            <div class="ms-field" role="group" aria-labelledby="ms-kit-composition-label" aria-describedby="ms-kit-composition-hint">
+              <span class="ms-field__label" id="ms-kit-composition-label">Composición</span>
+              <div class="ms-kit__chips">
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="composition" data-ms-kit-value="producto" aria-pressed="true">Producto</button>
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="composition" data-ms-kit-value="categoria" aria-pressed="false">Categoría</button>
+              </div>
+              <p class="ms-field__hint" id="ms-kit-composition-hint">Fotografía, nombre y precio del producto elegido.</p>
+            </div>
+
+            <div class="ms-field" role="group" aria-labelledby="ms-kit-format-label">
+              <span class="ms-field__label" id="ms-kit-format-label">Formato</span>
+              <div class="ms-kit__chips">
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="format" data-ms-kit-value="historia" aria-pressed="true">Historia 9:16</button>
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="format" data-ms-kit-value="cuadrado" aria-pressed="false">Cuadrado 1:1</button>
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="format" data-ms-kit-value="horizontal" aria-pressed="false">Horizontal 16:9</button>
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="format" data-ms-kit-value="banner" aria-pressed="false">Banner web 3:1</button>
+              </div>
+            </div>
+
+            <label class="ms-choice" id="ms-kit-safe-row">
+              <input type="checkbox" id="ms-kit-safe" name="safe">
+              <span>
+                <span class="ms-choice__title">Mostrar zonas seguras</span>
+                <span class="ms-choice__text">Guías de los 250 px superiores y los 340 px inferiores que las aplicaciones cubren. No se exportan.</span>
+              </span>
+            </label>
+
+            <div class="ms-field" role="group" aria-labelledby="ms-kit-accent-label">
+              <span class="ms-field__label" id="ms-kit-accent-label">Luz de acento</span>
+              <div class="ms-kit__chips">
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="accent" data-ms-kit-value="cian" aria-pressed="true"><span class="ms-kit__dot" aria-hidden="true"></span>Cian</button>
+                <button type="button" class="ms-chip ms-kit__chip" data-ms-kit-set="accent" data-ms-kit-value="azul" aria-pressed="false"><span class="ms-kit__dot ms-kit__dot--azul" aria-hidden="true"></span>Azul</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Textos -->
+          <div class="ms-kit__group">
+            <h3 class="ms-divider">Textos</h3>
+
+            <div class="ms-field">
+              <div class="ms-kit__label-row">
+                <label class="ms-field__label" for="ms-kit-label">Etiqueta superior</label>
+                <span class="ms-tag ms-kit__edited" id="ms-kit-label-edited" hidden>Editado</span>
+              </div>
+              <input class="ms-input" type="text" id="ms-kit-label" name="label" maxlength="40" data-ms-kit-field="label">
+            </div>
+
+            <div class="ms-field">
+              <div class="ms-kit__label-row">
+                <label class="ms-field__label" for="ms-kit-title">Título</label>
+                <span class="ms-tag ms-kit__edited" id="ms-kit-title-edited" hidden>Editado</span>
+              </div>
+              <input class="ms-input" type="text" id="ms-kit-title" name="title" maxlength="90" data-ms-kit-field="title">
+            </div>
+
+            <div class="ms-field">
+              <div class="ms-kit__label-row">
+                <label class="ms-field__label" for="ms-kit-support">Texto de apoyo</label>
+                <span class="ms-tag ms-kit__edited" id="ms-kit-support-edited" hidden>Editado</span>
+              </div>
+              <textarea class="ms-textarea" id="ms-kit-support" name="support" rows="3" maxlength="200" data-ms-kit-field="support"></textarea>
+            </div>
+
+            <label class="ms-choice" id="ms-kit-price-row">
+              <input type="checkbox" id="ms-kit-price" name="price" checked aria-describedby="ms-kit-price-hint">
+              <span>
+                <span class="ms-choice__title">Mostrar precio</span>
+                <span class="ms-choice__text" id="ms-kit-price-hint">Siempre es el precio del catálogo; no se edita aquí.</span>
+              </span>
+            </label>
+
+            <div class="ms-field">
+              <div class="ms-kit__label-row">
+                <label class="ms-field__label" for="ms-kit-footer">Pie</label>
+                <span class="ms-tag ms-kit__edited" id="ms-kit-footer-edited" hidden>Editado</span>
+              </div>
+              <input class="ms-input" type="text" id="ms-kit-footer" name="footer" maxlength="70" data-ms-kit-field="footer">
+            </div>
+
+            <button type="button" class="ms-btn ms-kit__reset" data-ms-kit-action="reset">
+              <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-undo"/></svg>
+              <span>Restablecer textos</span>
+            </button>
+          </div>
+        </fieldset>
+      </form>
+
+      <!-- ================= Vista previa ================= -->
+      <section class="ms-kit__preview" aria-labelledby="ms-kit-preview-title">
+        <div class="ms-kit__toolbar ms-enter" style="--ms-i: 1">
+          <h2 class="ms-eyebrow" id="ms-kit-preview-title">Vista previa</h2>
+          <div class="ms-kit__actions">
+            <button type="button" class="ms-btn ms-btn--primary ms-kit__action" data-ms-kit-action="download" disabled>
+              <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-download"/></svg>
+              <span>Descargar PNG</span>
+            </button>
+            <button type="button" class="ms-btn ms-btn--secondary ms-kit__action" data-ms-kit-action="open" aria-haspopup="dialog" disabled>
+              <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-expand"/></svg>
+              <span>Abrir imagen</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ms-kit__stage ms-enter" id="ms-kit-stage" style="--ms-i: 2">
+          <div class="ms-kit__frame" id="ms-kit-frame" aria-busy="true">
+            <canvas class="ms-kit__canvas" id="ms-kit-canvas" width="1080" height="1920" role="img" aria-label="Vista previa del afiche">Tu navegador no puede mostrar la vista previa del afiche.</canvas>
+            <div class="ms-kit__guides" id="ms-kit-guides" aria-hidden="true" hidden>
+              <div class="ms-kit__guide ms-kit__guide--top"><span class="ms-kit__guide-label">Zona cubierta · 250 px</span></div>
+              <div class="ms-kit__guide ms-kit__guide--bottom"><span class="ms-kit__guide-label">Zona cubierta · 340 px</span></div>
+            </div>
+            <div class="ms-skeleton ms-kit__veil" id="ms-kit-veil" aria-hidden="true"></div>
+          </div>
+          <div class="ms-kit__state" id="ms-kit-state" hidden></div>
+        </div>
+
+        <div class="ms-kit__meta">
+          <p class="ms-kit__size ms-num" id="ms-kit-size">1080 × 1920 px</p>
+          <p class="ms-kit__status" id="ms-kit-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="ms-note ms-kit__alert" id="ms-kit-alert" role="alert" hidden></div>
+
+        <p class="ms-muted ms-kit__help">Si la descarga no empieza, usa «Abrir imagen» y guárdala con el menú contextual o con una pulsación larga.</p>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ================= Visor de la imagen exportada ================= -->
+  <div class="ms-dialog ms-kit-dialog" id="ms-kit-dialog" role="dialog" aria-modal="true" aria-labelledby="ms-kit-dialog-title" hidden>
+    <div class="ms-dialog__panel">
+      <header class="ms-panel-head">
+        <h2 class="ms-panel-title" id="ms-kit-dialog-title">Imagen lista para guardar</h2>
+        <button type="button" class="ms-icon-btn ms-icon-btn--plain" data-ms-kit-action="close-viewer" aria-label="Cerrar">
+          <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-close"/></svg>
+        </button>
+      </header>
+      <div class="ms-panel-body ms-kit-dialog__body">
+        <p class="ms-note">
+          <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-info"/></svg>
+          <span>Mantén presionada la imagen, o haz clic derecho sobre ella, y elige «Guardar imagen».</span>
+        </p>
+        <div class="ms-kit-dialog__media" id="ms-kit-dialog-media"></div>
+      </div>
+      <footer class="ms-panel-foot ms-kit-dialog__foot">
+        <p class="ms-kit__size ms-num" id="ms-kit-dialog-size"></p>
+        <div class="ms-kit-dialog__actions">
+          <span class="ms-kit-dialog__slot" id="ms-kit-dialog-link"></span>
+          <button type="button" class="ms-btn" data-ms-kit-action="close-viewer">Cerrar</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

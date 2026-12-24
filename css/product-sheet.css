@@ -1,0 +1,728 @@
+/* ==========================================================================
+   MattSUP · Ficha premium de producto, galería multimedia y ampliación
+   Requiere: tokens.css, base.css, components.css, motion.css
+   La ficha responde al ANCHO DE SU CONTENEDOR (@container ms-sheet) y no al de
+   la ventana: se ve igual en el diálogo de la tienda y en la vista previa del
+   panel administrativo, sea cual sea el ancho del panel que la aloja.
+   Índice: diálogo · ficha · galería · miniaturas · cabecera · compra ·
+           secciones · entrega y pago · reseñas · barra fija · carga y vacío ·
+           ampliación
+   ========================================================================== */
+
+/* ---- Diálogo de la ficha --------------------------------------------------- */
+.ms-sheet-dialog { --ms-dialog-w: 1120px; }
+/* Altura mínima estable: el panel no salta al pasar del esqueleto al contenido. */
+.ms-sheet-dialog__panel { min-height: min(100%, 640px); }
+.ms-sheet-dialog__head {
+  padding: var(--ms-sp-2) var(--ms-sp-3);
+  background: var(--ms-glass);
+}
+.ms-sheet-dialog__body { padding: 0; }
+@media (max-width: 639px) {
+  .ms-sheet-dialog__head { padding-top: calc(var(--ms-sp-2) + env(safe-area-inset-top, 0px)); }
+}
+
+/* ---- Ficha: contenedor y rejilla ------------------------------------------- */
+.ms-sheet {
+  container-type: inline-size;
+  container-name: ms-sheet;
+  position: relative;
+  min-width: 0;
+}
+.ms-sheet__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-5);
+  padding: var(--ms-sp-4);
+}
+.ms-sheet__media,
+.ms-sheet__info { min-width: 0; }
+.ms-sheet__info { display: grid; align-content: start; gap: var(--ms-sp-5); }
+
+@container ms-sheet (min-width: 480px) {
+  .ms-sheet__grid { padding: var(--ms-sp-5); }
+}
+@container ms-sheet (min-width: 820px) {
+  .ms-sheet__grid {
+    grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+    align-items: start;
+    gap: var(--ms-sp-6);
+    padding: var(--ms-sp-6);
+  }
+}
+/* La galería acompaña la lectura solo si la ventana tiene altura para ello. */
+@media (min-height: 620px) {
+  @container ms-sheet (min-width: 820px) {
+    .ms-sheet__media { position: sticky; top: var(--ms-sp-6); }
+  }
+}
+/* Navegadores sin consultas de contenedor: dos columnas según la ventana. */
+@supports not (container-type: inline-size) {
+  @media (min-width: 900px) {
+    .ms-sheet__grid {
+      grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
+      align-items: start;
+      gap: var(--ms-sp-6);
+      padding: var(--ms-sp-6);
+    }
+    .ms-sheet__bar { display: none; }
+  }
+}
+
+/* ---- Galería ----------------------------------------------------------------
+   El visor es un cuadrado de 560 px como máximo: las fotos reales miden unos
+   447 px y nunca se amplían más allá del doble de su tamaño natural.          */
+.ms-gallery {
+  --_thumb: 64px;
+  --_viewer: min(560px, 72vh);
+  display: grid;
+  justify-items: center;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+}
+@supports (height: 1dvh) {
+  .ms-gallery { --_viewer: min(560px, 72dvh); }
+}
+.ms-gallery__frame {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--ms-sp-3);
+  width: 100%;
+  min-width: 0;
+}
+.ms-gallery__viewer {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: var(--_viewer);
+  aspect-ratio: 1 / 1;
+  border-radius: var(--ms-r-lg);
+  /* El gesto horizontal cambia de foto; el vertical sigue desplazando la ficha. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Halo cian detrás del escenario: da foco al producto sin teñir la foto. */
+.ms-gallery__viewer::before {
+  content: "";
+  position: absolute;
+  inset: 6% -3% -5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ms-c-cyan-a32), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.ms-gallery__slides {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--ms-c-surface-1);
+  box-shadow: 0 0 0 1px var(--ms-c-line-strong), var(--ms-shadow-2);
+}
+.ms-gallery__slide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.97);
+  transition:
+    opacity var(--ms-dur-3) var(--ms-ease-out),
+    transform var(--ms-dur-3) var(--ms-ease-out),
+    visibility 0s linear var(--ms-dur-3);
+}
+.ms-gallery__slide.is-leaving { transform: scale(1.03); }
+.ms-gallery__slide.is-active {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* Fotografía real dentro del visor */
+.ms-gallery__photo {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.ms-gallery__photo > img {
+  transform-origin: var(--ms-zx, 50%) var(--ms-zy, 50%);
+  transition: transform var(--ms-dur-3) var(--ms-ease-out);
+  -webkit-user-drag: none;
+}
+.ms-gallery__slide.is-zoomed .ms-gallery__photo > img { transform: scale(var(--ms-zoom, 2)); }
+@media (hover: hover) and (pointer: fine) {
+  .ms-gallery__slide--image .ms-gallery__photo { cursor: zoom-in; }
+  .ms-gallery__slide--image.is-zoomed .ms-gallery__photo { cursor: zoom-out; }
+}
+.ms-gallery__error {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-5);
+  background: var(--ms-c-surface-2);
+  color: var(--ms-c-text-3);
+  font-size: var(--ms-fs-14);
+  text-align: center;
+}
+.ms-gallery__slide.is-broken .ms-gallery__error { display: grid; }
+.ms-gallery__slide.is-broken .ms-gallery__photo { cursor: default; }
+
+/* Espacio provisional: sello visible para que nadie lo tome por una foto real */
+.ms-gallery__stamp {
+  position: absolute;
+  top: var(--ms-sp-3);
+  left: var(--ms-sp-3);
+  z-index: 2;
+}
+.ms-gallery__ph-angle { color: var(--ms-c-text-2); }
+.ms-gallery__ph-note { max-width: 30ch; }
+
+/* Vídeo: archivo reproducible o tarjeta hacia un reproductor externo */
+.ms-gallery__slide--video { background: var(--ms-c-bg); }
+.ms-gallery__slide--placeholder { background: var(--ms-c-surface-2); }
+.ms-gallery__video-box {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ms-c-bg);
+}
+.ms-gallery__video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: var(--ms-c-bg);
+}
+.ms-gallery__external {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: var(--ms-sp-5);
+  overflow: hidden;
+  background:
+    radial-gradient(80% 60% at 50% 0%, var(--ms-c-cyan-a08), transparent 70%),
+    linear-gradient(180deg, var(--ms-c-surface-2), var(--ms-c-surface-1));
+  text-align: center;
+}
+.ms-gallery__external-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0.22;
+}
+.ms-gallery__external-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.ms-gallery__external-title {
+  font: 600 var(--ms-fs-18) / var(--ms-lh-snug) var(--ms-font-display);
+  color: var(--ms-c-text);
+  overflow-wrap: anywhere;
+}
+
+/* Controles sobre el visor: cristal oscuro para leerse sobre el escenario claro */
+.ms-gallery__nav,
+.ms-gallery__counter,
+.ms-gallery__expand {
+  position: absolute;
+  z-index: 3;
+  border-color: var(--ms-c-line-strong);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+  color: var(--ms-c-text);
+}
+.ms-gallery__nav { top: calc(50% - var(--ms-h-control) / 2); }
+.ms-gallery__nav--prev { left: var(--ms-sp-2); }
+.ms-gallery__nav--next { right: var(--ms-sp-2); }
+.ms-gallery__nav:hover,
+.ms-gallery__expand:hover {
+  border-color: var(--ms-c-cyan);
+  background: var(--ms-glass);
+  color: var(--ms-c-cyan);
+  box-shadow: var(--ms-glow-sm);
+}
+.ms-gallery__counter {
+  top: var(--ms-sp-3);
+  right: var(--ms-sp-3);
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--ms-sp-3);
+  border: 1px solid var(--ms-c-line-strong);
+  border-radius: var(--ms-r-pill);
+  font: 600 var(--ms-fs-14) / 1 var(--ms-font-display);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.ms-gallery__expand {
+  right: var(--ms-sp-3);
+  bottom: var(--ms-sp-3);
+  padding: 0 14px;
+  font-size: var(--ms-fs-14);
+}
+/* Con ratón los controles aparecen al acercarse: la foto queda limpia. */
+@media (hover: hover) and (pointer: fine) {
+  .ms-gallery__nav,
+  .ms-gallery__expand {
+    opacity: 0;
+    transition:
+      opacity var(--ms-dur-2) var(--ms-ease-out),
+      transform var(--ms-dur-1) var(--ms-ease-out),
+      color var(--ms-dur-2) var(--ms-ease-out),
+      border-color var(--ms-dur-2) var(--ms-ease-out),
+      box-shadow var(--ms-dur-2) var(--ms-ease-out);
+  }
+  .ms-gallery__viewer:hover .ms-gallery__nav,
+  .ms-gallery__viewer:hover .ms-gallery__expand,
+  .ms-gallery__viewer:focus-within .ms-gallery__nav,
+  .ms-gallery__viewer:focus-within .ms-gallery__expand { opacity: 1; }
+}
+
+.ms-gallery__caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ms-sp-2);
+  min-height: 20px;
+  line-height: var(--ms-lh-snug);
+  text-align: center;
+}
+.ms-gallery__caption .ms-icon { color: var(--ms-c-cyan); }
+
+/* ---- Miniaturas -------------------------------------------------------------
+   Tira horizontal bajo el visor; riel vertical a su izquierda desde 1000 px.
+   El relleno de 6 px evita que el desplazamiento recorte el brillo y el foco. */
+.ms-gallery__thumbs {
+  display: flex;
+  gap: var(--ms-sp-2);
+  max-width: calc(100% + 12px);
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ms-gallery__thumbs::-webkit-scrollbar { display: none; }
+.ms-gallery__thumb {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--_thumb);
+  height: var(--_thumb);
+  overflow: hidden;
+  border: 1px solid var(--ms-c-line-strong);
+  border-radius: var(--ms-r-sm);
+  background: var(--ms-c-surface-2);
+  color: var(--ms-c-text-3);
+  transition:
+    transform var(--ms-dur-2) var(--ms-ease-out),
+    border-color var(--ms-dur-2) var(--ms-ease-out),
+    box-shadow var(--ms-dur-2) var(--ms-ease-out),
+    color var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-gallery__thumb:hover { transform: translateY(-2px); border-color: var(--ms-c-cyan-a32); color: var(--ms-c-cyan-soft); }
+.ms-gallery__thumb:active { transform: scale(0.95); }
+.ms-gallery__thumb:focus-visible { border-radius: var(--ms-r-sm); }
+.ms-gallery__thumb[aria-current="true"] {
+  border-color: var(--ms-c-cyan);
+  color: var(--ms-c-cyan);
+  box-shadow: var(--ms-glow-sm);
+}
+.ms-gallery__thumb-photo { width: 100%; height: 100%; border-radius: 0; }
+.ms-gallery__thumb-poster { width: 100%; height: 100%; object-fit: contain; }
+.ms-gallery__thumb--video { background: var(--ms-c-bg-raised); }
+.ms-gallery__thumb--placeholder {
+  border-style: dashed;
+  border-color: var(--ms-c-cyan-a32);
+  background:
+    repeating-linear-gradient(135deg, var(--ms-c-cyan-a08) 0 6px, transparent 6px 12px),
+    var(--ms-c-surface-2);
+}
+.ms-gallery__thumb-badge {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: 50%;
+  background: var(--ms-glass);
+  color: var(--ms-c-cyan);
+}
+.ms-gallery__thumb-badge .ms-icon { width: 12px; height: 12px; fill: currentColor; }
+
+@container ms-sheet (min-width: 480px) {
+  .ms-gallery { --_thumb: 72px; }
+}
+@container ms-sheet (min-width: 1000px) {
+  .ms-gallery--multi .ms-gallery__frame {
+    display: block;
+    max-width: calc(var(--_viewer) + var(--_thumb) + var(--ms-sp-3));
+    padding-left: calc(var(--_thumb) + var(--ms-sp-3));
+  }
+  .ms-gallery--multi .ms-gallery__viewer { max-width: none; }
+  /* El riel toma la altura del visor y desplaza dentro de ella. */
+  .ms-gallery--multi .ms-gallery__thumbs {
+    position: absolute;
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    width: calc(var(--_thumb) + 12px);
+    max-width: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .ms-gallery--multi .ms-gallery__caption { padding-left: calc(var(--_thumb) + var(--ms-sp-3)); }
+}
+
+/* ---- Cabecera de la ficha: categoría, nombre, precio y disponibilidad -------- */
+.ms-sheet__header { display: grid; gap: var(--ms-sp-3); min-width: 0; }
+.ms-sheet__title {
+  font-family: var(--ms-font-display);
+  font-weight: 700;
+  font-size: var(--ms-fs-24);
+  /* Fluido respecto al contenedor: de 24 a 32 px, apto para nombres largos. */
+  font-size: clamp(var(--ms-fs-24), 0.9rem + 1.4cqi, var(--ms-fs-32));
+  line-height: 1.15;
+  letter-spacing: var(--ms-tracking-display);
+  color: var(--ms-c-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.ms-sheet__price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-sp-3) var(--ms-sp-4);
+}
+.ms-sheet__summary { max-width: 58ch; overflow-wrap: anywhere; }
+
+/* ---- Bloque de compra -------------------------------------------------------- */
+.ms-sheet__buy {
+  display: grid;
+  gap: var(--ms-sp-4);
+  padding: var(--ms-sp-4);
+}
+/* Reflejo discreto en el borde superior de la superficie iluminada. */
+.ms-sheet__buy::before {
+  content: "";
+  position: absolute;
+  inset: -1px var(--ms-sp-5) auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-c-cyan), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.ms-sheet__buy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-2) var(--ms-sp-4);
+  min-width: 0;
+}
+.ms-sheet__buy-label { font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-body); color: var(--ms-c-text-2); }
+.ms-sheet__buy-row--subtotal { padding-top: var(--ms-sp-3); border-top: var(--ms-border); }
+.ms-sheet__actions { display: grid; gap: var(--ms-sp-3); }
+.ms-sheet__cta { text-transform: uppercase; letter-spacing: 0.08em; }
+.ms-sheet__add.is-done {
+  --_bg: var(--ms-c-success-a14);
+  --_bd: var(--ms-c-success);
+  --_fg: var(--ms-c-success);
+  box-shadow: none;
+}
+.ms-sheet__add.is-done .ms-icon { animation: ms-pop var(--ms-dur-3) var(--ms-ease-out); }
+@container ms-sheet (min-width: 480px) {
+  .ms-sheet__buy { padding: var(--ms-sp-5); }
+}
+
+/* ---- Secciones de contenido --------------------------------------------------- */
+.ms-sheet__sections { display: grid; gap: var(--ms-sp-6); padding-top: var(--ms-sp-2); min-width: 0; }
+.ms-sheet__section { display: grid; gap: var(--ms-sp-4); min-width: 0; }
+.ms-sheet__heading { color: var(--ms-c-text-2); }
+.ms-sheet__heading .ms-icon { color: var(--ms-c-cyan); }
+.ms-sheet__prose { display: grid; gap: var(--ms-sp-3); }
+.ms-sheet__paragraph { max-width: 65ch; white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Características: rejilla etiqueta / valor con separadores finos */
+.ms-sheet__specs { display: grid; }
+.ms-sheet__spec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px var(--ms-sp-4);
+  padding-block: var(--ms-sp-3);
+}
+.ms-sheet__spec + .ms-sheet__spec { border-top: var(--ms-border); }
+.ms-sheet__spec:first-child { padding-top: 0; }
+.ms-sheet__spec:last-child { padding-bottom: 0; }
+.ms-sheet__spec-label { font: 600 var(--ms-fs-14) / 1.4 var(--ms-font-display); color: var(--ms-c-text-3); overflow-wrap: anywhere; }
+.ms-sheet__spec-value { color: var(--ms-c-text); overflow-wrap: anywhere; }
+@container ms-sheet (min-width: 420px) {
+  .ms-sheet__spec { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: baseline; }
+}
+
+/* Listas con icono (características sin etiqueta, contenido de la caja) */
+.ms-sheet__list { display: grid; gap: var(--ms-sp-3); }
+.ms-sheet__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ms-sp-3);
+  color: var(--ms-c-text-2);
+  overflow-wrap: anywhere;
+}
+.ms-sheet__item .ms-icon { margin-top: 3px; color: var(--ms-c-cyan); }
+
+/* Textos informativos editables */
+.ms-sheet__blocks { display: grid; gap: var(--ms-sp-3); }
+.ms-sheet__block {
+  display: grid;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-surface-1);
+}
+.ms-sheet__block-title { font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display); color: var(--ms-c-text); overflow-wrap: anywhere; }
+.ms-sheet__block-text { font-size: var(--ms-fs-14); line-height: var(--ms-lh-body); color: var(--ms-c-text-2); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* ---- Entrega y pago (solo lo que la configuración declara activo) -------------- */
+.ms-sheet__group { display: grid; gap: var(--ms-sp-3); min-width: 0; }
+.ms-sheet__subheading { font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display); color: var(--ms-c-text-2); }
+.ms-sheet__options { display: grid; gap: var(--ms-sp-2); }
+.ms-sheet__option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ms-sp-3);
+  padding: var(--ms-sp-3) var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-surface-1);
+  transition: border-color var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-sheet__option:hover { border-color: var(--ms-c-line-strong); }
+.ms-sheet__option-icon {
+  display: grid;
+  place-items: center;
+  width: var(--ms-h-control-sm);
+  height: var(--ms-h-control-sm);
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: var(--ms-r-sm);
+  background: var(--ms-c-cyan-a08);
+  color: var(--ms-c-cyan);
+}
+.ms-sheet__option-body { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ms-sheet__option-title { font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display); color: var(--ms-c-text); }
+.ms-sheet__option-text { font-size: var(--ms-fs-14); line-height: 1.5; color: var(--ms-c-text-2); }
+.ms-sheet__option-cost { font-size: var(--ms-fs-14); line-height: 1.5; color: var(--ms-c-text-3); }
+.ms-sheet__option-cost strong { font-family: var(--ms-font-display); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ms-c-text); }
+.ms-sheet__policy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ms-sp-2);
+}
+.ms-sheet__policy .ms-icon { margin-top: 2px; }
+
+/* ---- Reseñas -------------------------------------------------------------------- */
+.ms-sheet__reviews { display: grid; gap: var(--ms-sp-3); }
+.ms-sheet__review {
+  display: grid;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-surface-1);
+}
+.ms-sheet__review-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-sp-2) var(--ms-sp-3); min-width: 0; }
+.ms-sheet__review-author { font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display); color: var(--ms-c-text); overflow-wrap: anywhere; }
+.ms-sheet__review-date { margin-left: auto; font-size: var(--ms-fs-14); color: var(--ms-c-text-3); }
+.ms-sheet__review-text { font-size: var(--ms-fs-16); color: var(--ms-c-text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.ms-sheet__stars { display: inline-flex; gap: 2px; color: var(--ms-c-text-3); }
+.ms-sheet__star--on { color: var(--ms-c-cyan); fill: currentColor; }
+.ms-sheet__no-reviews { padding: var(--ms-sp-5) var(--ms-sp-4); }
+.ms-sheet__no-reviews .ms-sheet__stars { opacity: 0.7; }
+
+/* ---- Barra fija de compra (solo en una columna) -----------------------------------
+   Aparece cuando el bloque de compra ya quedó atrás al desplazarse. Mientras
+   no hace falta lleva [hidden]: no ocupa sitio ni recibe el foco.                 */
+.ms-sheet__bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-4);
+  padding: var(--ms-sp-3) var(--ms-sp-4) calc(var(--ms-sp-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--ms-c-cyan-a32);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+  opacity: 0;
+  transform: translateY(100%);
+  pointer-events: none;
+  transition:
+    opacity var(--ms-dur-2) var(--ms-ease-out),
+    transform var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-sheet__bar.is-visible {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.ms-sheet__bar-info { display: grid; gap: var(--ms-sp-1); min-width: 0; }
+.ms-sheet__bar-name {
+  overflow: hidden;
+  font-size: var(--ms-fs-14);
+  line-height: 1.3;
+  color: var(--ms-c-text-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ms-sheet__bar-cta { flex: none; }
+@container ms-sheet (min-width: 480px) {
+  .ms-sheet__bar { padding-inline: var(--ms-sp-5); }
+}
+@container ms-sheet (min-width: 820px) {
+  .ms-sheet__bar { display: none; }
+}
+
+/* ---- Carga, error y producto inexistente --------------------------------------- */
+.ms-sheet__sk-photo {
+  width: 100%;
+  max-width: 560px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--ms-r-lg);
+}
+.ms-sheet__sk-thumbs { display: flex; justify-content: center; gap: var(--ms-sp-2); margin-top: var(--ms-sp-3); }
+.ms-sheet__sk-thumb { width: 64px; height: 64px; }
+.ms-sheet__sk-line { height: 16px; }
+.ms-sheet__sk-line--tag { width: 96px; height: 12px; }
+.ms-sheet__sk-line--title { width: 86%; height: 32px; }
+.ms-sheet__sk-line--price { width: 44%; height: 40px; }
+.ms-sheet__sk-line--short { width: 62%; }
+.ms-sheet__sk-block { height: 200px; border-radius: var(--ms-r-lg); }
+.ms-sheet--loading { pointer-events: none; }
+.ms-sheet--empty { display: grid; align-content: center; min-height: min(60vh, 480px); }
+.ms-sheet__state { padding: var(--ms-sp-5) var(--ms-sp-4); }
+.ms-sheet__state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ms-sp-3); }
+@container ms-sheet (min-width: 480px) {
+  .ms-sheet__state { padding: var(--ms-sp-7) var(--ms-sp-5); }
+}
+
+/* ---- Vista previa (panel administrativo) -------------------------------------------
+   El panel que aloja la ficha puede no ser quien desplaza: la galería no se
+   fija para no deslizarse bajo las barras del propio panel.                    */
+.ms-sheet--preview .ms-sheet__media { position: static; }
+
+/* ---- Ampliación (segundo diálogo sobre la ficha) -----------------------------------
+   La imagen crece hasta donde permite la pantalla sin pasar del doble de su
+   tamaño natural: --ms-lb-max y --ms-lb-ratio los fija product-sheet.js.          */
+.ms-lightbox { --ms-dialog-w: 1040px; }
+.ms-lightbox__panel { background: var(--ms-c-bg-raised); }
+.ms-lightbox__head {
+  padding: var(--ms-sp-2) var(--ms-sp-3) var(--ms-sp-2) var(--ms-sp-4);
+  background: var(--ms-glass);
+}
+.ms-lightbox__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display);
+  color: var(--ms-c-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ms-lightbox__counter {
+  flex: none;
+  font: 600 var(--ms-fs-14) / 1 var(--ms-font-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--ms-c-text-3);
+}
+.ms-lightbox__stage {
+  position: relative;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--ms-sp-4);
+  touch-action: pan-y pinch-zoom;
+}
+.ms-lightbox__figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--ms-sp-3);
+  width: 100%;
+  min-width: 0;
+}
+.ms-lightbox__photo {
+  aspect-ratio: var(--ms-lb-ratio, 1);
+  /* 220 px: cabecera, márgenes y rótulo. El mínimo evita un ancho negativo en ventanas muy bajas. */
+  width: min(100%, var(--ms-lb-max, 894px), max(160px, calc((100vh - 220px) * var(--ms-lb-ratio, 1))));
+  border-radius: var(--ms-r-lg);
+  box-shadow: 0 0 0 1px var(--ms-c-line-strong), var(--ms-shadow-2);
+}
+@supports (height: 1dvh) {
+  .ms-lightbox__photo { width: min(100%, var(--ms-lb-max, 894px), max(160px, calc((100dvh - 220px) * var(--ms-lb-ratio, 1)))); }
+}
+.ms-lightbox__photo > img {
+  transition:
+    opacity var(--ms-dur-3) var(--ms-ease-out),
+    transform var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-lightbox__photo.is-changing > img { opacity: 0; transform: scale(0.97); }
+.ms-lightbox__nav {
+  position: absolute;
+  top: calc(50% - var(--ms-h-control) / 2);
+  z-index: 2;
+  border-color: var(--ms-c-line-strong);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+  color: var(--ms-c-text);
+}
+.ms-lightbox__nav:hover {
+  border-color: var(--ms-c-cyan);
+  background: var(--ms-glass);
+  color: var(--ms-c-cyan);
+  box-shadow: var(--ms-glow-sm);
+}
+.ms-lightbox__nav--prev { left: var(--ms-sp-3); }
+.ms-lightbox__nav--next { right: var(--ms-sp-3); }
+.ms-lightbox__caption { min-height: 16px; text-align: center; }
+@media (max-width: 639px) {
+  .ms-lightbox__head { padding-top: calc(var(--ms-sp-2) + env(safe-area-inset-top, 0px)); }
+  .ms-lightbox__stage { padding-bottom: calc(var(--ms-sp-4) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 640px) {
+  /* Con espacio lateral las flechas salen de la foto y la dejan despejada. */
+  .ms-lightbox__stage { padding: var(--ms-sp-5) calc(var(--ms-h-control) + var(--ms-sp-6)); }
+}
+

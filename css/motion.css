@@ -1,0 +1,70 @@
+/* ==========================================================================
+   MattSUP · Movimiento
+   Requiere: tokens.css
+   Regla: solo se animan opacity y transform (rendimiento alto, sin repintar).
+   Todo se desactiva con prefers-reduced-motion.
+   ========================================================================== */
+
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+@keyframes ms-shimmer { to { transform: translateX(100%); } }
+@keyframes ms-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ms-fade-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes ms-scale-in { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes ms-pop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes ms-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes ms-glow-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes ms-ring-pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0.55); } 70% { box-shadow: 0 0 0 16px rgba(0, 240, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 240, 255, 0); } }
+@keyframes ms-typing { 0%, 60%, 100% { transform: translateY(0); opacity: 0.35; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---- Entrada del hero (se dispara al cargar) ------------------------------ */
+.ms-enter { animation: ms-fade-up var(--ms-dur-4) var(--ms-ease-out) both; animation-delay: calc(var(--ms-i, 0) * 90ms + 60ms); }
+.ms-enter--scale { animation-name: ms-scale-in; }
+
+/* ---- Aparición progresiva al desplazarse -----------------------------------
+   Los elementos con [data-ms-reveal] son visibles por defecto. Solo cuando
+   js/core/motion.js confirma que puede observarlos añade .ms-reveal-ready al
+   <html> y oculta los que aún no han entrado en pantalla.                     */
+.ms-reveal-ready [data-ms-reveal]:not(.is-in) { opacity: 0; transform: translateY(24px); }
+.ms-reveal-ready [data-ms-reveal="scale"]:not(.is-in) { transform: scale(0.96); }
+.ms-reveal-ready [data-ms-reveal="left"]:not(.is-in) { transform: translateX(-28px); }
+.ms-reveal-ready [data-ms-reveal="right"]:not(.is-in) { transform: translateX(28px); }
+.ms-reveal-ready [data-ms-reveal] {
+  transition:
+    opacity var(--ms-dur-4) var(--ms-ease-out) calc(var(--ms-i, 0) * 70ms),
+    transform var(--ms-dur-4) var(--ms-ease-out) calc(var(--ms-i, 0) * 70ms);
+}
+/* Una vez dentro, se libera la transición para no frenar los hover. */
+.ms-reveal-ready [data-ms-reveal].is-done { transition: none; }
+
+/* ---- Foco de luz que sigue al cursor (tarjetas) ------------------------------ */
+.ms-spot { position: relative; }
+.ms-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--ms-mx, 50%) var(--ms-my, 0%), rgba(0, 240, 255, 0.16), transparent 62%);
+  transition: opacity var(--ms-dur-3) var(--ms-ease-out);
+  z-index: 0;
+}
+.ms-spot:hover::before { opacity: 1; }
+
+/* ---- Movimiento reducido ------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  .ms-reveal-ready [data-ms-reveal]:not(.is-in) { opacity: 1; transform: none; }
+  .ms-spinner,
+  .ms-btn.is-loading::after { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
+}

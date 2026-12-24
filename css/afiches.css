@@ -1,0 +1,347 @@
+/* ==========================================================================
+   MattSUP · Kit de afiches (herramienta interna)
+   Requiere: tokens.css, base.css, components.css, motion.css
+   Índice: barra superior · estructura · panel de controles · vista previa ·
+           mesa de trabajo · guías de zonas seguras · visor de la imagen
+   ========================================================================== */
+
+/* ---- Barra superior -------------------------------------------------------- */
+.ms-kit-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--ms-z-header);
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: var(--ms-border);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+}
+.ms-kit-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-sp-3);
+  min-height: var(--ms-header-h);
+}
+.ms-kit-bar__logo { flex: none; width: auto; height: 26px; }
+.ms-kit-bar__title {
+  min-width: 0;
+  padding-left: var(--ms-sp-3);
+  border-left: var(--ms-border-strong);
+  font: 600 var(--ms-fs-18) / 1.3 var(--ms-font-display);
+  letter-spacing: -0.01em;
+  color: var(--ms-c-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-kit-bar__tag { display: none; flex: none; margin-left: auto; }
+@media (min-width: 640px) {
+  .ms-kit-bar__tag { display: inline-flex; }
+}
+
+/* ---- Estructura --------------------------------------------------------------
+   Móvil: la vista previa va primero y los controles debajo.
+   Desde 900 px: controles a la izquierda y vista previa fija a la derecha.     */
+.ms-kit { padding-block: var(--ms-sp-5) var(--ms-sp-8); }
+.ms-kit__noscript { margin-bottom: var(--ms-sp-5); }
+.ms-kit__layout {
+  display: grid;
+  gap: var(--ms-sp-5);
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .ms-kit__layout {
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    gap: var(--ms-sp-6);
+  }
+}
+
+/* ---- Panel de controles -------------------------------------------------------- */
+.ms-kit__controls {
+  display: grid;
+  gap: var(--ms-sp-5);
+  min-width: 0;
+  padding: var(--ms-sp-5) var(--ms-sp-4);
+}
+@media (min-width: 640px) {
+  .ms-kit__controls { padding: var(--ms-sp-5); }
+}
+.ms-kit__fieldset {
+  display: grid;
+  gap: var(--ms-sp-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ms-kit__group {
+  display: grid;
+  gap: var(--ms-sp-4);
+  min-width: 0;
+}
+.ms-kit__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-sp-2);
+}
+/* En pantallas táctiles el chip mide 44 px; con puntero fino vuelve a 36 px. */
+.ms-kit__chip { min-height: var(--ms-h-control); }
+.ms-kit__chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+@media (min-width: 900px) and (pointer: fine) {
+  .ms-kit__chip { min-height: var(--ms-h-control-sm); }
+}
+.ms-kit__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ms-c-cyan);
+  box-shadow: 0 0 10px var(--ms-c-cyan);
+}
+.ms-kit__dot--azul {
+  background: var(--ms-c-blue);
+  box-shadow: 0 0 10px var(--ms-c-blue);
+}
+
+/* Datos reales del producto elegido: categoría, precio y, si existe, disponibilidad */
+.ms-kit__product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-sp-2) var(--ms-sp-3);
+  min-height: 24px;
+}
+.ms-kit__product:empty { display: none; }
+.ms-kit__product-price { font-size: var(--ms-fs-16); }
+
+.ms-kit__label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ms-sp-3);
+}
+.ms-kit__edited { color: var(--ms-c-cyan-soft); }
+.ms-kit__reset { justify-self: start; }
+
+/* ---- Vista previa ----------------------------------------------------------------- */
+.ms-kit__preview {
+  order: -1;
+  display: grid;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .ms-kit__preview {
+    order: 0;
+    position: sticky;
+    top: calc(var(--ms-header-h) + var(--ms-sp-5));
+  }
+}
+.ms-kit__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-3);
+}
+.ms-kit__actions {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--ms-sp-2);
+}
+.ms-kit__action { flex: 1 1 148px; }
+@media (min-width: 640px) {
+  .ms-kit__actions { flex: 0 1 auto; }
+  .ms-kit__action { flex: 0 0 auto; }
+}
+
+.ms-kit__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ms-sp-1) var(--ms-sp-4);
+}
+.ms-kit__size {
+  font: 600 var(--ms-fs-14) / 1.4 var(--ms-font-display);
+  letter-spacing: 0.02em;
+  color: var(--ms-c-text-2);
+}
+.ms-kit__status {
+  min-height: 1.4em;
+  font-size: var(--ms-fs-14);
+  line-height: 1.4;
+  color: var(--ms-c-text-3);
+}
+.ms-kit__alert { animation: ms-fade-up var(--ms-dur-3) var(--ms-ease-out) both; }
+.ms-kit__alert-body {
+  display: grid;
+  gap: var(--ms-sp-1);
+  min-width: 0;
+}
+.ms-kit__help { max-width: 62ch; }
+
+/* ---- Mesa de trabajo ----------------------------------------------------------------
+   Altura fija para que el cambio de formato no desplace la página; la pieza
+   se centra dentro y se reduce con CSS. El canvas conserva su tamaño real.     */
+.ms-kit__stage {
+  --ms-kit-stage-h: clamp(300px, 56vh, 560px);
+  --ms-kit-stage-pad: var(--ms-sp-4);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  height: var(--ms-kit-stage-h);
+  padding: var(--ms-kit-stage-pad);
+  overflow: hidden;
+  border: var(--ms-border);
+  border-radius: var(--ms-r-xl);
+  background:
+    radial-gradient(70% 55% at 50% 0%, var(--ms-c-cyan-a08), transparent 72%),
+    var(--ms-c-bg-raised);
+  box-shadow: var(--ms-shadow-2);
+}
+@supports (height: 1dvh) {
+  .ms-kit__stage { --ms-kit-stage-h: clamp(300px, 56dvh, 560px); }
+}
+@media (min-width: 900px) {
+  /* Deja a la vista la barra, las acciones y el tamaño sin desplazar la página. */
+  .ms-kit__stage {
+    --ms-kit-stage-h: clamp(360px, calc(100vh - 300px), 760px);
+    --ms-kit-stage-pad: var(--ms-sp-5);
+  }
+  @supports (height: 1dvh) {
+    .ms-kit__stage { --ms-kit-stage-h: clamp(360px, calc(100dvh - 300px), 760px); }
+  }
+}
+/* Retícula de puntos muy ligera, como en una mesa de diseño */
+.ms-kit__stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(var(--ms-c-line-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 25%, transparent 85%);
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 25%, transparent 85%);
+}
+/* Catálogo vacío o con error: el estado ocupa la mesa y puede crecer. */
+.ms-kit__stage.is-state {
+  height: auto;
+  min-height: var(--ms-kit-stage-h);
+}
+.ms-kit__state {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+}
+.ms-kit__state-box { padding: var(--ms-sp-6) var(--ms-sp-5); }
+
+/* La pieza: --ms-kit-w y --ms-kit-h (px reales del formato) llegan desde JS. */
+.ms-kit__frame {
+  --ms-kit-w: 1080;
+  --ms-kit-h: 1920;
+  position: relative;
+  /* 2 px: el borde de la mesa, que también resta alto disponible */
+  width: min(100%, calc((var(--ms-kit-stage-h) - 2 * var(--ms-kit-stage-pad) - 2px) * var(--ms-kit-w) / var(--ms-kit-h)));
+  aspect-ratio: var(--ms-kit-w) / var(--ms-kit-h);
+  overflow: hidden; /* sin esquinas redondeadas: la vista previa enseña la pieza completa */
+  background: var(--ms-c-bg);
+  box-shadow: 0 0 0 1px var(--ms-c-line-strong), var(--ms-shadow-2);
+}
+.ms-kit__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ms-kit__canvas.is-fresh { animation: ms-fade-in var(--ms-dur-3) var(--ms-ease-out) both; }
+.ms-kit__veil {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background-color: var(--ms-c-surface-1);
+}
+
+/* ---- Guías de zonas seguras (solo en pantalla: nunca forman parte del canvas) ----- */
+.ms-kit__guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ms-kit__guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--ms-sp-1);
+  border: 0 dashed var(--ms-c-warning);
+  background: var(--ms-c-warning-a14);
+}
+.ms-kit__guide--top {
+  top: 0;
+  height: var(--ms-kit-safe-top, 13.02%);
+  border-bottom-width: 1px;
+}
+.ms-kit__guide--bottom {
+  bottom: 0;
+  height: var(--ms-kit-safe-bottom, 17.71%);
+  border-top-width: 1px;
+}
+.ms-kit__guide-label {
+  max-width: 100%;
+  padding: var(--ms-sp-1) var(--ms-sp-2);
+  border-radius: var(--ms-r-pill);
+  background: var(--ms-glass);
+  color: var(--ms-c-warning);
+  font: 600 var(--ms-fs-12) / 1.2 var(--ms-font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* ---- Visor de la imagen exportada ---------------------------------------------------- */
+.ms-kit-dialog { --ms-dialog-w: 760px; }
+.ms-kit-dialog__body {
+  display: grid;
+  gap: var(--ms-sp-4);
+  align-content: start;
+}
+.ms-kit-dialog__media {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-lg);
+  background: var(--ms-c-bg);
+}
+.ms-kit-dialog__img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 58vh;
+  max-height: 58dvh;
+  border-radius: var(--ms-r-sm);
+  box-shadow: 0 0 0 1px var(--ms-c-line-strong), var(--ms-shadow-2);
+  -webkit-touch-callout: default;
+}
+.ms-kit-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-3);
+}
+.ms-kit-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-sp-2);
+}
+.ms-kit-dialog__slot { display: contents; }

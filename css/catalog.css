@@ -1,0 +1,398 @@
+/* ==========================================================================
+   MattSUP · Catálogo — barra de filtros, rejilla, tarjetas y estados
+   Requiere: tokens.css, base.css, components.css, motion.css
+   Marcado: lo genera js/components/catalog-view.js dentro de #ms-catalog-root
+   Índice: contenedor · barra de filtros · rejilla · tarjeta · esqueleto ·
+           estados
+   ========================================================================== */
+
+/* ---- Contenedor ------------------------------------------------------------ */
+.ms-catalog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-4);
+}
+
+/* ---- Barra de filtros --------------------------------------------------------
+   Móvil: categorías en una fila deslizable; debajo, buscador y orden en la
+   misma fila; al final, el número de resultados.
+   Desde 900 px todo cabe en una sola franja con superficie propia.            */
+.ms-catalog__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  grid-template-areas:
+    "chips chips"
+    "search sort"
+    "count count";
+  align-items: center;
+  gap: var(--ms-sp-3) var(--ms-sp-2);
+  min-width: 0;
+}
+
+/* Categorías: sin salto de línea, sin barra visible y con borde difuminado
+   solo en el lado donde queda contenido por descubrir (lo marca el script). */
+.ms-catalog__chips {
+  --_fade-start: 0px;
+  --_fade-end: 0px;
+  grid-area: chips;
+  position: relative;
+  display: flex;
+  gap: var(--ms-sp-2);
+  min-width: 0;
+  margin-inline: calc(var(--ms-sp-1) * -1);
+  padding: var(--ms-sp-1);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--_fade-start), #000 calc(100% - var(--_fade-end)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--_fade-start), #000 calc(100% - var(--_fade-end)), transparent);
+}
+.ms-catalog__chips::-webkit-scrollbar { display: none; }
+.ms-catalog__chips.is-fade-start { --_fade-start: var(--ms-sp-6); }
+.ms-catalog__chips.is-fade-end { --_fade-end: var(--ms-sp-6); }
+.ms-catalog__chips .ms-chip { position: relative; flex: none; }
+/* La zona táctil llega a 44 px sin engordar el chip. */
+.ms-catalog__chips .ms-chip::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--ms-sp-1) * -1) 0;
+}
+/* El anillo de foco se acerca para que el contenedor deslizable no lo recorte. */
+.ms-catalog__chips .ms-chip:focus-visible { outline-offset: 1px; }
+.ms-catalog__chip-sk {
+  flex: none;
+  width: var(--ms-sp-9);
+  height: var(--ms-h-control-sm);
+  border-radius: var(--ms-r-pill);
+}
+
+/* Buscador: icono a la izquierda y botón de borrar que aparece con texto. */
+.ms-catalog__search { grid-area: search; }
+.ms-catalog__search > .ms-input {
+  display: block;
+  padding-right: var(--ms-sp-3);
+  text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ms-catalog__search.is-filled > .ms-input { padding-right: var(--ms-h-control); }
+/* Se oculta el aspa nativa: el buscador ya trae su propio botón de borrar. */
+.ms-catalog__search > .ms-input::-webkit-search-cancel-button,
+.ms-catalog__search > .ms-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ms-catalog__clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out);
+}
+
+.ms-catalog__sort {
+  grid-area: sort;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.ms-catalog__count {
+  grid-area: count;
+  min-height: 1.5em;
+  font: 500 var(--ms-fs-14) / 1.5 var(--ms-font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--ms-c-text-3);
+}
+
+@media (min-width: 900px) {
+  .ms-catalog { gap: var(--ms-sp-5); }
+  .ms-catalog__bar {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 220px) auto;
+    grid-template-areas: "chips count search sort";
+    gap: var(--ms-sp-3);
+    padding: var(--ms-sp-3);
+    border: var(--ms-border);
+    border-radius: var(--ms-r-lg);
+    background: var(--ms-c-surface-1);
+    box-shadow: var(--ms-shadow-1);
+  }
+  /* Reflejo discreto en el borde superior de la franja. */
+  .ms-catalog__bar::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: var(--ms-sp-7);
+    left: var(--ms-sp-7);
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--ms-c-cyan-a32), transparent);
+    pointer-events: none;
+  }
+  .ms-catalog__chips {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .ms-catalog__chips .ms-chip::after { content: none; }
+  .ms-catalog__chips .ms-chip:focus-visible { outline-offset: 3px; }
+  .ms-catalog__count {
+    padding-inline: var(--ms-sp-2);
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1200px) {
+  .ms-catalog__bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 280px) auto; }
+}
+
+/* ---- Rejilla -------------------------------------------------------------------
+   1 columna por debajo de 520 px · 2 desde 520 · 3 desde 900 ·
+   4 desde 1280 solo con más de seis productos (--wide, lo decide el script). */
+.ms-catalog__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-4);
+}
+.ms-catalog__item { position: relative; display: flex; min-width: 0; }
+/* La tarjeta activa queda por encima: su halo no se corta con las vecinas. */
+.ms-catalog__item:hover,
+.ms-catalog__item:focus-within { z-index: 1; }
+/* Cambio de filtros: fundido breve en lugar de repetir la entrada completa. */
+.ms-catalog__item--fade { animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out) both; }
+
+@media (min-width: 520px) {
+  .ms-catalog__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) {
+  .ms-catalog__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .ms-catalog__grid { gap: var(--ms-sp-5); }
+}
+@media (min-width: 1280px) {
+  .ms-catalog__grid--wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---- Tarjeta de producto --------------------------------------------------------
+   La entrada (data-ms-reveal) vive en el <li> contenedor para que su transición
+   no pise la del hover de la tarjeta.                                            */
+.ms-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-sp-4);
+  width: 100%;
+  min-width: 0;
+  padding: var(--ms-sp-3);
+  isolation: isolate; /* las capas internas no se mezclan con otras tarjetas */
+  transition: transform var(--ms-dur-2) var(--ms-ease-out);
+}
+/* Borde iluminado y halo exterior: capa propia para animar solo la opacidad. */
+.ms-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--ms-glow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-card:focus-within::after { opacity: 1; }
+.ms-card:active { transform: scale(0.992); }
+
+@media (hover: hover) {
+  .ms-card:hover { transform: translateY(-4px); }
+  .ms-card:hover::after { opacity: 1; }
+  .ms-card:hover:active { transform: translateY(-2px) scale(0.992); }
+  .ms-card:hover .ms-card__photo > img { transform: scale(1.04); }
+  .ms-card:hover .ms-card__media-wrap::after { opacity: 1; transform: none; }
+}
+@media (min-width: 1200px) {
+  .ms-card { padding: var(--ms-sp-4); }
+}
+
+/* Fotografía: botón que abre la ficha, con el sello de disponibilidad encima. */
+.ms-card__media-wrap { position: relative; z-index: 1; }
+/* Luz bajo el escenario: enfoca el producto al pasar el cursor. */
+.ms-card__media-wrap::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  bottom: calc(var(--ms-sp-3) * -1);
+  left: 12%;
+  z-index: -1;
+  height: var(--ms-sp-5);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ms-c-cyan-a32), transparent);
+  opacity: 0;
+  transform: scaleX(0.7);
+  pointer-events: none;
+  transition: opacity var(--ms-dur-3) var(--ms-ease-out), transform var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-card__media {
+  display: block;
+  width: 100%;
+  border-radius: var(--ms-r-md);
+  -webkit-tap-highlight-color: transparent;
+}
+.ms-card__photo { width: 100%; aspect-ratio: 4 / 3; }
+/* El sello va sobre el escenario claro: necesita fondo opaco para leerse. */
+.ms-card__stamp {
+  position: absolute;
+  top: var(--ms-sp-2);
+  left: var(--ms-sp-2);
+  background: var(--ms-c-bg-raised);
+  box-shadow: var(--ms-shadow-1);
+  pointer-events: none;
+}
+
+/* Texto y bloque comercial (precio + acciones) anclado abajo. */
+.ms-card__body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--ms-sp-4);
+  min-width: 0;
+}
+.ms-card__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--ms-sp-2);
+}
+.ms-card__title {
+  font: 600 var(--ms-fs-18) / var(--ms-lh-snug) var(--ms-font-display);
+  color: var(--ms-c-text);
+}
+.ms-card__title-btn {
+  display: block;
+  width: 100%;
+  border-radius: var(--ms-r-sm);
+  text-align: left;
+}
+.ms-card__title-btn:hover { color: var(--ms-c-cyan-soft); }
+.ms-card__title-text,
+.ms-card__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ms-card__summary {
+  font-size: var(--ms-fs-14);
+  line-height: 1.5;
+  color: var(--ms-c-text-2);
+}
+
+.ms-card__commerce {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ms-sp-3);
+  margin-top: auto;
+  padding-top: var(--ms-sp-3);
+  border-top: var(--ms-border);
+}
+.ms-card__buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+}
+
+/* Agregar al carrito: el carrito se funde con una marca de confirmación. */
+.ms-card__add {
+  border-color: var(--ms-c-cyan-a32);
+  background: var(--ms-c-cyan-a08);
+  color: var(--ms-c-cyan);
+}
+.ms-card__add-icon,
+.ms-card__add-check {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out), transform var(--ms-dur-2) var(--ms-ease-spring);
+}
+.ms-card__add-icon { position: relative; }
+.ms-card__add-plus {
+  position: absolute;
+  top: calc(var(--ms-sp-2) * -1);
+  right: calc(var(--ms-sp-2) * -1);
+  display: grid;
+  place-items: center;
+  width: var(--ms-icon-sm);
+  height: var(--ms-icon-sm);
+  border-radius: 50%;
+  background: var(--ms-c-cyan);
+  color: var(--ms-c-cyan-ink);
+  box-shadow: 0 0 0 2px var(--ms-c-surface-2);
+}
+.ms-card__add-plus > .ms-icon { stroke-width: 3; transform: scale(0.68); }
+.ms-card__add-check { opacity: 0; transform: scale(0.5); }
+.ms-card__add.is-added {
+  border-color: var(--ms-c-cyan);
+  background: var(--ms-c-cyan-a16);
+  box-shadow: var(--ms-glow-sm);
+}
+.ms-card__add.is-added .ms-card__add-icon { opacity: 0; transform: scale(0.5); }
+.ms-card__add.is-added .ms-card__add-check { opacity: 1; transform: none; }
+
+/* Dos acciones del mismo ancho; se apilan cuando la tarjeta es estrecha. */
+.ms-card__actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: var(--ms-sp-2);
+}
+.ms-card__actions > .ms-btn { min-width: 0; padding-inline: var(--ms-sp-2); }
+
+@media (min-width: 520px) {
+  .ms-card__photo { aspect-ratio: 1 / 1; }
+  /* Con varias columnas se reservan dos líneas para alinear las tarjetas. */
+  .ms-card__title { min-height: 2.5em; }
+  .ms-card__summary { min-height: 3em; }
+}
+
+/* ---- Esqueleto de carga ----------------------------------------------------------
+   Misma estructura y medidas que la tarjeta real para que no haya salto.          */
+.ms-card--skeleton { pointer-events: none; }
+.ms-card__sk { height: var(--ms-fs-14); }
+.ms-card__sk-photo { border-radius: var(--ms-r-md); }
+.ms-card__sk--tag { width: 32%; height: var(--ms-fs-12); }
+.ms-card__sk-lines {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: center;
+}
+.ms-card__sk-lines--title { height: calc(var(--ms-fs-18) * 2.5); }
+.ms-card__sk-lines--title > .ms-card__sk { height: var(--ms-fs-16); }
+.ms-card__sk-lines--summary { height: calc(var(--ms-fs-14) * 3); }
+.ms-card__sk-lines--summary > .ms-card__sk { height: var(--ms-fs-12); }
+.ms-card__sk--short { width: 62%; }
+.ms-card__sk--price { width: var(--ms-sp-9); height: var(--ms-fs-20); }
+.ms-card__sk--add {
+  flex: none;
+  width: var(--ms-h-control);
+  height: var(--ms-h-control);
+  border-radius: var(--ms-r-md);
+}
+.ms-card__sk--btn { height: var(--ms-h-control); border-radius: var(--ms-r-md); }
+
+/* ---- Estados: error, catálogo vacío y sin resultados ---------------------------- */
+.ms-catalog__state { animation: ms-fade-in var(--ms-dur-3) var(--ms-ease-out) both; }
+.ms-catalog__state > .ms-empty { padding-block: var(--ms-sp-8); }
+.ms-catalog__state .ms-empty__text { overflow-wrap: anywhere; }
+/* En 320 px un botón largo («Escribir por WhatsApp») parte línea en vez de salirse. */
+.ms-catalog__state .ms-btn {
+  max-width: 100%;
+  padding-block: var(--ms-sp-2);
+  white-space: normal;
+}

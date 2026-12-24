@@ -1,0 +1,133 @@
+/* ==========================================================================
+   MattSUP · Sistema visual — tokens
+   --------------------------------------------------------------------------
+   Idea de diseño: lienzo negro azulado, superficies grafito en tres niveles
+   de elevación y un único acento cian que lleva la interacción y la luz.
+   El azul eléctrico solo aparece como iluminación ambiental secundaria.
+   Todo el sistema usa el prefijo --ms- / .ms- para convivir con el CSS
+   existente del proyecto sin colisiones.
+   ========================================================================== */
+:root {
+  color-scheme: dark;
+
+  /* ---- Color · base ---------------------------------------------------- */
+  --ms-c-bg: #05080d;            /* negro azulado del lienzo               */
+  --ms-c-bg-raised: #080d14;     /* franjas y pies                         */
+  --ms-c-surface-1: #0b121a;     /* tarjetas                               */
+  --ms-c-surface-2: #101a24;     /* paneles, campos                        */
+  --ms-c-surface-3: #17232f;     /* controles, hover                       */
+  --ms-c-line: rgba(148, 190, 220, 0.12);
+  --ms-c-line-strong: rgba(148, 190, 220, 0.24);
+
+  /* ---- Color · texto ---------------------------------------------------- */
+  --ms-c-text: #f1f6fa;
+  --ms-c-text-2: #b3c1ce;        /* descripciones                          */
+  --ms-c-text-3: #8496a6;        /* información secundaria (AA sobre bg)   */
+
+  /* ---- Color · acento --------------------------------------------------- */
+  --ms-c-cyan: #00f0ff;          /* cian eléctrico de marca                */
+  --ms-c-cyan-soft: #7df7ff;     /* hover / texto sobre oscuro             */
+  --ms-c-cyan-deep: #00b4c4;     /* degradados                             */
+  --ms-c-cyan-ink: #00181c;      /* texto sobre cian                       */
+  --ms-c-cyan-a08: rgba(0, 240, 255, 0.08);
+  --ms-c-cyan-a16: rgba(0, 240, 255, 0.16);
+  --ms-c-cyan-a32: rgba(0, 240, 255, 0.32);
+  --ms-c-blue: #2f7bff;          /* azul tecnológico: luz secundaria       */
+  --ms-c-blue-soft: #8db6ff;
+  --ms-c-blue-a16: rgba(47, 123, 255, 0.16);
+
+  /* ---- Color · estado (solo con función) -------------------------------- */
+  --ms-c-success: #36e3a0;
+  --ms-c-warning: #ffb547;
+  --ms-c-danger: #ff5c7a;
+  --ms-c-success-a14: rgba(54, 227, 160, 0.14);
+  --ms-c-warning-a14: rgba(255, 181, 71, 0.14);
+  --ms-c-danger-a14: rgba(255, 92, 122, 0.14);
+
+  /* ---- Escenario claro para las fotografías reales ---------------------- */
+  --ms-c-photo: #f3f6f9;
+  --ms-photo-stage: radial-gradient(120% 90% at 50% 0%, #ffffff 0%, #f1f5f9 55%, #dbe5ee 100%);
+
+  /* ---- Tipografía ------------------------------------------------------- */
+  --ms-font-display: "Space Grotesk", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ms-font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Escala (7 tamaños fijos + 3 fluidos). No usar tamaños fuera de aquí.   */
+  --ms-fs-12: 0.75rem;    /* etiquetas en mayúscula, sellos                 */
+  --ms-fs-14: 0.875rem;   /* información secundaria, ayudas                 */
+  --ms-fs-16: 1rem;       /* texto base, botones                            */
+  --ms-fs-18: 1.125rem;   /* entradillas, nombres de producto               */
+  --ms-fs-20: 1.25rem;    /* precios en tarjeta, títulos de panel           */
+  --ms-fs-24: 1.5rem;     /* títulos de bloque                              */
+  --ms-fs-32: 2rem;       /* precios destacados                             */
+  --ms-fs-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --ms-fs-h2: clamp(1.75rem, 1.25rem + 2vw, 2.75rem);
+  --ms-fs-h1: clamp(2.5rem, 1.5rem + 4.4vw, 4.75rem);
+
+  --ms-lh-tight: 1.05;
+  --ms-lh-snug: 1.25;
+  --ms-lh-body: 1.6;
+  --ms-tracking-display: -0.025em;
+  --ms-tracking-caps: 0.14em;
+
+  /* ---- Espaciado (base 4 px) -------------------------------------------- */
+  --ms-sp-1: 4px;
+  --ms-sp-2: 8px;
+  --ms-sp-3: 12px;
+  --ms-sp-4: 16px;
+  --ms-sp-5: 24px;
+  --ms-sp-6: 32px;
+  --ms-sp-7: 48px;
+  --ms-sp-8: 64px;
+  --ms-sp-9: 96px;
+  --ms-section-y: clamp(56px, 4vw + 40px, 112px);
+
+  /* ---- Radios ------------------------------------------------------------ */
+  --ms-r-sm: 8px;      /* sellos, miniaturas            */
+  --ms-r-md: 12px;     /* botones, campos               */
+  --ms-r-lg: 16px;     /* tarjetas                      */
+  --ms-r-xl: 24px;     /* paneles, afiches              */
+  --ms-r-pill: 999px;
+
+  /* ---- Medidas de control ------------------------------------------------ */
+  --ms-h-control-sm: 36px;
+  --ms-h-control: 44px;     /* mínimo táctil */
+  --ms-h-control-lg: 52px;
+  --ms-icon-sm: 16px;
+  --ms-icon-md: 20px;
+  --ms-icon-lg: 24px;
+
+  /* ---- Estructura -------------------------------------------------------- */
+  --ms-container: 1200px;
+  --ms-gutter: clamp(16px, 4vw, 32px);
+  --ms-header-h: 68px;
+
+  /* ---- Bordes, sombras y luz --------------------------------------------- */
+  --ms-border: 1px solid var(--ms-c-line);
+  --ms-border-strong: 1px solid var(--ms-c-line-strong);
+  --ms-shadow-1: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 28px -16px rgba(0, 0, 0, 0.8);
+  --ms-shadow-2: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 28px 64px -28px rgba(0, 0, 0, 0.9);
+  --ms-shadow-3: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 40px 120px -30px rgba(0, 0, 0, 0.95);
+  --ms-glow-sm: 0 0 0 1px rgba(0, 240, 255, 0.4), 0 0 20px -6px rgba(0, 240, 255, 0.6);
+  --ms-glow-md: 0 0 0 1px rgba(0, 240, 255, 0.5), 0 10px 44px -12px rgba(0, 240, 255, 0.6);
+  --ms-glow-lg: 0 0 0 1px rgba(0, 240, 255, 0.55), 0 0 90px -20px rgba(0, 240, 255, 0.55), 0 30px 80px -30px rgba(47, 123, 255, 0.5);
+  --ms-ring: 0 0 0 2px var(--ms-c-bg), 0 0 0 4px var(--ms-c-cyan);
+  --ms-glass: rgba(8, 13, 20, 0.72);
+  --ms-blur: saturate(140%) blur(16px);
+
+  /* ---- Movimiento --------------------------------------------------------- */
+  --ms-ease-out: cubic-bezier(0.22, 0.8, 0.26, 1);
+  --ms-ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);
+  --ms-ease-spring: cubic-bezier(0.3, 1.36, 0.5, 1);
+  --ms-dur-1: 120ms;   /* pulsación                     */
+  --ms-dur-2: 220ms;   /* hover, foco                   */
+  --ms-dur-3: 360ms;   /* paneles, cambios de imagen    */
+  --ms-dur-4: 640ms;   /* entradas de sección           */
+
+  /* ---- Capas -------------------------------------------------------------- */
+  --ms-z-header: 50;
+  --ms-z-fab: 60;
+  --ms-z-chat: 70;
+  --ms-z-overlay: 90;   /* cada overlay abierto suma +2 desde JS */
+  --ms-z-toast: 200;
+}
