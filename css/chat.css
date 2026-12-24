@@ -1,0 +1,507 @@
+/* ==========================================================================
+   MattSUP · Chat comercial
+   Requiere: tokens.css, base.css, components.css, motion.css
+   --------------------------------------------------------------------------
+   La ventana tiene dimensiones FIJAS. La cabecera, las respuestas rápidas y
+   el redactor no se mueven: lo único que se desplaza es el historial
+   (.ms-chat__log). No poner height:auto ni max-height en .ms-chat; así la
+   conversación no puede estirar la ventana.
+
+   Índice: medidas · botón flotante · ventana · cabecera · historial ·
+           mensajes · acciones · productos · escribiendo · aviso de nuevos
+           mensajes · respuestas rápidas · redactor
+   ========================================================================== */
+
+/* ---- Medidas compartidas por el botón y la ventana ---------------------------- */
+.ms-chat-fab,
+.ms-chat {
+  --ms-chat-edge: 20px;                 /* separación respecto al borde de la pantalla */
+  --ms-chat-fab-size: 56px;
+  --ms-chat-pad: var(--ms-sp-3);        /* margen interior horizontal */
+  --ms-chat-tap: var(--ms-h-control);   /* alto de los controles pequeños: 44 px al tacto */
+  --ms-chat-tail: var(--ms-sp-1);       /* esquina «de origen» de cada burbuja */
+}
+@media (min-width: 640px) {
+  .ms-chat-fab,
+  .ms-chat { --ms-chat-pad: var(--ms-sp-4); }
+}
+/* Con ratón los controles pequeños pueden ser más compactos. */
+@media (hover: hover) and (pointer: fine) {
+  .ms-chat-fab,
+  .ms-chat { --ms-chat-tap: var(--ms-h-control-sm); }
+}
+
+/* ---- Botón flotante -------------------------------------------------------------
+   --ms-scrollbar-w lo fija overlay.js al bloquear el scroll: sumarlo evita que
+   el botón salte de sitio cuando se abre un panel modal.                        */
+.ms-chat-fab {
+  position: fixed;
+  right: calc(var(--ms-chat-edge) + env(safe-area-inset-right, 0px) + var(--ms-scrollbar-w, 0px));
+  bottom: calc(var(--ms-chat-edge) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ms-z-fab);
+  display: grid;
+  place-items: center;
+  width: var(--ms-chat-fab-size);
+  height: var(--ms-chat-fab-size);
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--ms-c-cyan-soft) 0%, var(--ms-c-cyan) 46%, var(--ms-c-cyan-deep) 100%);
+  color: var(--ms-c-cyan-ink);
+  box-shadow: var(--ms-glow-md), 0 18px 40px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  -webkit-tap-highlight-color: transparent;
+  animation: ms-scale-in var(--ms-dur-3) var(--ms-ease-spring) 400ms backwards;
+  transition:
+    transform var(--ms-dur-2) var(--ms-ease-out),
+    box-shadow var(--ms-dur-2) var(--ms-ease-out),
+    opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-chat-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.7), 0 14px 52px -10px rgba(0, 240, 255, 0.85), 0 18px 40px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.ms-chat-fab:active { transform: scale(0.94); }
+.ms-chat-fab:focus-visible { border-radius: 50%; outline-offset: 4px; }
+.ms-chat-fab .ms-icon { stroke-width: 2; }
+
+/* Icono de chat ↔ icono de cerrar: fundido cruzado con un cuarto de giro. */
+.ms-chat-fab__icon {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out), transform var(--ms-dur-3) var(--ms-ease-spring);
+}
+.ms-chat-fab__icon--close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+.ms-chat-fab[aria-expanded="true"] .ms-chat-fab__icon--chat { opacity: 0; transform: rotate(90deg) scale(0.6); }
+.ms-chat-fab[aria-expanded="true"] .ms-chat-fab__icon--close { opacity: 1; transform: none; }
+
+/* Anillo que late solo hasta la primera apertura. */
+.ms-chat-fab__ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ms-c-cyan);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.ms-chat-fab.is-fresh .ms-chat-fab__ring { animation: ms-chat-ring 2.6s var(--ms-ease-out) 1.2s infinite; }
+@keyframes ms-chat-ring {
+  0% { opacity: 0.6; transform: scale(1); }
+  70%, 100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* Punto de mensajes sin leer. */
+.ms-chat-fab__dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ms-c-bg);
+  border-radius: 50%;
+  background: var(--ms-c-text);
+  animation: ms-pop var(--ms-dur-3) var(--ms-ease-spring);
+}
+
+/* En móvil (y en pantallas bajas) la ventana ocupa la zona del botón: mientras
+   está abierta el botón se retira y se cierra desde la cabecera.               */
+@media (max-width: 639px), (max-height: 540px) {
+  .ms-chat-fab[aria-expanded="true"] {
+    opacity: 0;
+    transform: scale(0.6);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--ms-dur-2) var(--ms-ease-out),
+      transform var(--ms-dur-2) var(--ms-ease-out),
+      visibility 0s linear var(--ms-dur-2);
+  }
+}
+
+/* ---- Ventana ------------------------------------------------------------------------
+   Móvil primero: anclada abajo, a 8 px de cada lado, con alto definido.
+   Las alturas con dvh no llevan var() a propósito: una declaración con var()
+   no se descarta al analizarse, y en un navegador sin dvh dejaría el alto en
+   auto en lugar de caer al valor en vh de la línea anterior.                    */
+.ms-chat {
+  position: fixed;
+  left: calc(var(--ms-sp-2) + env(safe-area-inset-left, 0px));
+  right: calc(var(--ms-sp-2) + env(safe-area-inset-right, 0px));
+  bottom: 0;
+  z-index: var(--ms-z-chat);
+  display: flex;
+  flex-direction: column;
+  height: 78vh;
+  height: min(78vh, 620px);
+  height: min(78dvh, 620px);
+  overflow: hidden;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-bottom-width: 0;
+  border-radius: var(--ms-r-xl) var(--ms-r-xl) 0 0;
+  background: linear-gradient(180deg, var(--ms-c-surface-1) 0%, var(--ms-c-bg-raised) 100%);
+  box-shadow: var(--ms-shadow-3), 0 0 90px -30px rgba(0, 240, 255, 0.55);
+  opacity: 0;
+  transform: translateY(24px) scale(0.97);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out), transform var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-chat.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.ms-chat:focus-visible { outline: none; }
+
+/* Reflejo discreto en el canto superior. */
+.ms-chat::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-c-cyan), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Teclado en pantalla: chat.js mide el área visible (visualViewport) y la
+   ventana se recoloca completa por encima del teclado.                         */
+.ms-chat.is-kb {
+  bottom: var(--ms-chat-kb, 0px);
+  height: min(620px, calc(var(--ms-chat-vh, 100vh) - var(--ms-sp-2)));
+}
+
+@media (min-width: 640px) {
+  /* Escritorio: flotante sobre el botón, 384 px de ancho y alto definido. */
+  .ms-chat {
+    left: auto;
+    right: calc(var(--ms-chat-edge) + env(safe-area-inset-right, 0px) + var(--ms-scrollbar-w, 0px));
+    bottom: calc(var(--ms-chat-edge) + var(--ms-chat-fab-size) + var(--ms-sp-4) + env(safe-area-inset-bottom, 0px));
+    width: 384px;
+    height: calc(100vh - 120px);
+    height: min(600px, calc(100vh - 120px));
+    height: min(600px, calc(100dvh - 120px));
+    border-bottom-width: 1px;
+    border-radius: var(--ms-r-xl);
+    transform: translateY(16px) scale(0.92);
+    transform-origin: 100% 100%;
+  }
+}
+@media (max-height: 540px) {
+  /* Pantalla baja (móvil en horizontal): se aprovecha todo el alto útil. */
+  .ms-chat {
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+  }
+}
+@media (min-width: 640px) and (max-height: 540px) {
+  /* …y, si además es ancha, la ventana baja hasta cubrir el botón (ya oculto). */
+  .ms-chat { bottom: calc(var(--ms-sp-2) + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 640px) {
+  .ms-chat.is-kb {
+    bottom: calc(var(--ms-chat-kb, 0px) + var(--ms-sp-2));
+    height: min(600px, calc(var(--ms-chat-vh, 100vh) - var(--ms-sp-4)));
+  }
+}
+
+/* ---- Cabecera ------------------------------------------------------------------------- */
+.ms-chat__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-3) var(--ms-sp-2) var(--ms-sp-3) var(--ms-chat-pad);
+  border-bottom: var(--ms-border);
+  background:
+    radial-gradient(90% 160% at 0% 0%, var(--ms-c-cyan-a08), transparent 62%),
+    radial-gradient(60% 130% at 100% 0%, var(--ms-c-blue-a16), transparent 70%),
+    rgba(5, 8, 13, 0.4);
+}
+/* Marca: por debajo de 360 px se retira para que el subtítulo quepa en dos líneas. */
+.ms-chat__mark {
+  flex: none;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: 50%;
+  background: var(--ms-c-cyan-a08);
+  color: var(--ms-c-cyan);
+  box-shadow: 0 0 22px -8px rgba(0, 240, 255, 0.8), inset 0 0 14px -6px rgba(0, 240, 255, 0.55);
+}
+@media (min-width: 360px) {
+  .ms-chat__mark { display: grid; }
+}
+.ms-chat__id { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.ms-chat__name { font: 700 var(--ms-fs-18) / 1.2 var(--ms-font-display); letter-spacing: -0.01em; color: var(--ms-c-text); }
+.ms-chat__role { font-size: var(--ms-fs-14); line-height: 1.3; color: var(--ms-c-text-3); text-wrap: balance; }
+.ms-chat__tools { flex: none; display: flex; align-items: center; }
+@media (min-width: 640px) {
+  .ms-chat__head { gap: var(--ms-sp-3); }
+  .ms-chat__mark { width: 40px; height: 40px; }
+}
+
+/* ---- Historial --------------------------------------------------------------------------
+   Única zona con scroll. min-height:0 permite que ceda alto al redactor y a
+   las respuestas rápidas sin empujar la ventana.                                */
+.ms-chat__body { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+/* Sombra de profundidad bajo la cabecera. */
+.ms-chat__body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: var(--ms-sp-4);
+  background: linear-gradient(180deg, rgba(5, 8, 13, 0.55), transparent);
+  pointer-events: none;
+}
+.ms-chat__log {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--ms-sp-4) var(--ms-chat-pad);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.ms-chat__log:focus-visible { outline: 2px solid var(--ms-c-cyan); outline-offset: -2px; border-radius: 0; }
+
+/* ---- Mensajes ------------------------------------------------------------------------------
+   Asistente a la izquierda (grafito, borde fino); cliente a la derecha
+   (vidrio teñido de cian con borde iluminado).                                  */
+.ms-chat__msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin-top: var(--ms-sp-4);
+}
+.ms-chat__msg:first-child { margin-top: 0; }
+.ms-chat__msg--bot { align-items: flex-start; }
+.ms-chat__msg--user { align-items: flex-end; }
+/* Mensajes seguidos del mismo autor: se agrupan y solo el último lleva hora. */
+.ms-chat__msg.is-continued + .ms-chat__msg { margin-top: 6px; }
+.ms-chat__msg.is-continued .ms-chat__time { display: none; }
+.ms-chat__msg.is-new {
+  animation: ms-chat-rise var(--ms-dur-3) var(--ms-ease-out) both;
+  animation-delay: calc(var(--ms-i, 0) * 90ms);
+}
+@keyframes ms-chat-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.ms-chat__bubble {
+  max-width: 84%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: var(--ms-border);
+  border-radius: var(--ms-r-lg) var(--ms-r-lg) var(--ms-r-lg) var(--ms-chat-tail);
+  background: var(--ms-c-surface-2);
+  color: var(--ms-c-text);
+  box-shadow: var(--ms-shadow-1);
+}
+.ms-chat__msg--user .ms-chat__bubble {
+  border-color: var(--ms-c-cyan-a32);
+  border-radius: var(--ms-r-lg) var(--ms-r-lg) var(--ms-chat-tail) var(--ms-r-lg);
+  background: linear-gradient(180deg, var(--ms-c-cyan-a16), var(--ms-c-cyan-a08));
+  box-shadow: 0 0 24px -12px rgba(0, 240, 255, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.ms-chat__text {
+  min-width: 0;
+  font-size: var(--ms-fs-16);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ms-chat__time {
+  padding-inline: var(--ms-sp-1);
+  font-size: var(--ms-fs-12);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ms-c-text-3);
+}
+
+/* Aviso de fallo del adaptador: sigue siendo una burbuja del asistente. */
+.ms-chat__msg--error .ms-chat__bubble {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ms-sp-2);
+  border-color: rgba(255, 92, 122, 0.4);
+  background: var(--ms-c-danger-a14);
+}
+.ms-chat__msg--error .ms-chat__bubble > .ms-icon { margin-top: 4px; color: var(--ms-c-danger); }
+
+/* ---- Acciones de un mensaje ------------------------------------------------------------------ */
+.ms-chat__actions { display: flex; flex-wrap: wrap; gap: var(--ms-sp-2); max-width: 100%; }
+.ms-chat__action { max-width: 100%; min-height: var(--ms-chat-tap); }
+.ms-chat__action > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Productos en la conversación --------------------------------------------------------------
+   Foto real en un escenario .ms-photo de 56 px. En anchos estrechos el botón
+   baja a una segunda fila y ocupa todo el ancho.                                */
+.ms-chat__products { display: grid; gap: var(--ms-sp-2); width: 100%; }
+.ms-chat__product {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-sp-2) var(--ms-sp-3);
+  min-width: 0;
+  padding: var(--ms-sp-2);
+  border-radius: var(--ms-r-md);
+  transition: border-color var(--ms-dur-2) var(--ms-ease-out), box-shadow var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-chat__product:hover { border-color: var(--ms-c-cyan-a32); box-shadow: var(--ms-shadow-1), 0 0 28px -12px rgba(0, 240, 255, 0.65); }
+.ms-chat__product:hover .ms-chat__thumb > img { transform: scale(1.06); }
+.ms-chat__thumb { flex: none; width: 56px; aspect-ratio: 1 / 1; border-radius: var(--ms-r-sm); }
+.ms-chat__thumb.ms-photo--placeholder { padding: 0; }
+.ms-chat__product-info { flex: 999 1 96px; display: grid; gap: var(--ms-sp-1); min-width: 0; }
+.ms-chat__product-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  color: var(--ms-c-text);
+  overflow-wrap: anywhere;
+}
+.ms-chat__product-price { font-size: var(--ms-fs-16); }
+.ms-chat__product-status { justify-self: start; }
+.ms-chat__product-cta { flex: 1 0 auto; min-height: var(--ms-chat-tap); }
+/* Esqueleto mientras carga el catálogo. */
+.ms-chat__line { display: block; width: 72%; height: 12px; }
+.ms-chat__line--short { width: 40%; }
+
+/* ---- Indicador «Escribiendo…» -------------------------------------------------------------------- */
+.ms-chat__bubble--typing { display: inline-flex; align-items: center; gap: 5px; min-height: var(--ms-h-control); padding-block: 0; }
+.ms-chat__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ms-c-cyan);
+  opacity: 0.45;
+  animation: ms-typing 1.2s var(--ms-ease-in-out) infinite;
+}
+.ms-chat__dot:nth-child(2) { animation-delay: 150ms; }
+.ms-chat__dot:nth-child(3) { animation-delay: 300ms; }
+
+/* ---- Aviso «Nuevos mensajes» ----------------------------------------------------------------------- */
+.ms-chat__new {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--ms-sp-3);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - var(--ms-chat-pad) * 2);
+  min-height: var(--ms-chat-tap);
+  margin-inline: auto;
+  padding: 0 14px;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: var(--ms-r-pill);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+  color: var(--ms-c-cyan-soft);
+  font: 600 var(--ms-fs-14) / 1 var(--ms-font-display);
+  white-space: nowrap;
+  box-shadow: var(--ms-glow-sm), 0 12px 28px -14px rgba(0, 0, 0, 0.9);
+  animation: ms-chat-rise var(--ms-dur-3) var(--ms-ease-out) backwards;
+  transition:
+    color var(--ms-dur-2) var(--ms-ease-out),
+    border-color var(--ms-dur-2) var(--ms-ease-out),
+    transform var(--ms-dur-1) var(--ms-ease-out);
+}
+.ms-chat__new:hover { border-color: var(--ms-c-cyan); color: var(--ms-c-text); transform: translateY(-1px); }
+.ms-chat__new:active { transform: scale(0.96); }
+.ms-chat__new:focus-visible { border-radius: var(--ms-r-pill); }
+.ms-chat__icon-down { transform: rotate(90deg); }
+
+/* ---- Respuestas rápidas -------------------------------------------------------------------------------
+   Fila fija con desplazamiento horizontal; el degradado del borde derecho
+   indica que hay más opciones.                                                  */
+.ms-chat__quick {
+  flex: none;
+  display: flex;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-2) var(--ms-chat-pad);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--ms-chat-pad), #000 calc(100% - 32px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--ms-chat-pad), #000 calc(100% - 32px), transparent 100%);
+  animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out) both;
+}
+.ms-chat__quick::-webkit-scrollbar { display: none; }
+.ms-chat__quick::after { content: ""; flex: none; width: var(--ms-sp-4); } /* aire final: el último chip sale del degradado */
+.ms-chat__chip {
+  flex: none;
+  min-height: var(--ms-chat-tap);
+  border-color: var(--ms-c-cyan-a32);
+  background: var(--ms-c-cyan-a08);
+  color: var(--ms-c-cyan-soft);
+}
+.ms-chat__chip:hover { border-color: var(--ms-c-cyan); color: var(--ms-c-text); box-shadow: var(--ms-glow-sm); }
+
+/* ---- Redactor -------------------------------------------------------------------------------------------- */
+.ms-chat__composer {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-3) var(--ms-chat-pad) calc(var(--ms-sp-3) + env(safe-area-inset-bottom, 0px));
+  border-top: var(--ms-border);
+  background: rgba(5, 8, 13, 0.6);
+}
+/* Flotando sobre el botón, o con el teclado debajo, ya no toca el borde inferior. */
+.ms-chat.is-kb .ms-chat__composer { padding-bottom: var(--ms-sp-3); }
+@media (min-width: 640px) {
+  .ms-chat__composer { padding-bottom: var(--ms-sp-3); }
+}
+
+/* Una línea (44 px) que crece hasta cuatro; después se desplaza por dentro. */
+.ms-chat__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--ms-h-control);
+  max-height: calc(4 * 1.5em + 20px);
+  padding: 9px 14px;
+  line-height: 1.5;
+  resize: none;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+}
+.ms-chat__input.is-scroll { overflow-y: auto; }
+.ms-chat__input:focus,
+.ms-chat__input:focus-visible {
+  border-color: var(--ms-c-cyan);
+  box-shadow: 0 0 0 3px var(--ms-c-cyan-a32), 0 0 28px -8px rgba(0, 240, 255, 0.7);
+}
+
+.ms-chat__send { flex: none; width: var(--ms-h-control); height: var(--ms-h-control); padding: 0; }
+
+/* Contador: sello sobre el borde del campo, solo cerca del límite. */
+.ms-chat__count {
+  position: absolute;
+  top: 1px;
+  right: calc(var(--ms-chat-pad) + var(--ms-h-control) + var(--ms-sp-2) + var(--ms-sp-3));
+  padding: var(--ms-sp-1) var(--ms-sp-2);
+  border: var(--ms-border-strong);
+  border-radius: var(--ms-r-pill);
+  background: var(--ms-c-surface-3);
+  color: var(--ms-c-text-2);
+  font: 600 var(--ms-fs-12) / 1 var(--ms-font-display);
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.ms-chat__count.is-limit { border-color: var(--ms-c-warning); color: var(--ms-c-warning); }

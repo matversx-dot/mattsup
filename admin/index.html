@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es" data-ms-base="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05080d">
+  <title>MattSUP · Panel de contenido</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/motion.css">
+  <link rel="stylesheet" href="../css/product-sheet.css">
+  <link rel="stylesheet" href="../css/admin.css">
+
+  <!-- Sin JavaScript no hay panel: se oculta el estado de carga y queda el aviso. -->
+  <noscript><style>.ms-admin__state--boot { display: none; }</style></noscript>
+
+  <script defer src="../js/core/core.js"></script>
+  <script defer src="../js/core/icons.js"></script>
+  <script defer src="../js/core/overlay.js"></script>
+  <script defer src="../js/core/feedback.js"></script>
+  <script defer src="../js/config/store-config.js"></script>
+  <script defer src="../js/data/catalog-seed.js"></script>
+  <script defer src="../js/data/catalog.js"></script>
+  <script defer src="../js/data/cart.js"></script>
+  <script defer src="../js/components/product-sheet.js"></script>
+  <script defer src="../js/integration/admin-adapter.js"></script>
+  <script defer src="../js/admin/admin-app.js"></script>
+</head>
+<body class="ms-admin-page">
+  <a class="ms-admin-skip" href="#ms-admin-root">Saltar al contenido</a>
+
+  <header class="ms-admin-bar">
+    <div class="ms-admin-bar__inner">
+      <div class="ms-admin-bar__brand">
+        <img class="ms-admin-bar__logo" src="../assets/img/logo-mattsup.png" alt="MattSUP" width="264" height="76" decoding="async">
+        <h1 class="ms-admin-bar__title">Panel de contenido</h1>
+      </div>
+      <div class="ms-admin-bar__meta">
+        <span class="ms-admin-bar__session" id="ms-admin-session"></span>
+        <a class="ms-btn ms-btn--ghost ms-admin-bar__store" href="../index.html">
+          <span data-ms-icon="store"></span>
+          <span class="ms-admin-bar__store-label">Ver tienda</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="ms-admin" id="ms-admin-root" tabindex="-1" aria-busy="true">
+    <div class="ms-admin__state ms-admin__state--boot">
+      <div class="ms-empty" role="status">
+        <span class="ms-empty__icon"><span class="ms-spinner" aria-hidden="true"></span></span>
+        <p class="ms-empty__title">Preparando el panel…</p>
+      </div>
+    </div>
+    <noscript>
+      <div class="ms-admin__state">
+        <div class="ms-empty">
+          <p class="ms-empty__title">Este panel necesita JavaScript</p>
+          <p class="ms-empty__text">Activa JavaScript en tu navegador y vuelve a cargar la página para editar el contenido de los productos.</p>
+        </div>
+      </div>
+    </noscript>
+  </main>
+
+  <!-- Región de avisos para lectores de pantalla (reordenar, eliminar, guardar). -->
+  <div class="ms-sr-only" id="ms-admin-live" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

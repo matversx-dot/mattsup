@@ -1,0 +1,805 @@
+/* ==========================================================================
+   MattSUP · Panel administrativo de contenido
+   Requiere: tokens.css, base.css, components.css, motion.css
+   Solo se carga en admin/index.html.
+   Índice: página · barra superior · estados · espacio de trabajo · lista de
+           productos · editor · secciones · zona de carga · piezas de la
+           galería · confirmación en línea · formulario de vídeo · campos y
+           filas · vista previa · barra de acciones · diálogo JSON · densidad
+   ========================================================================== */
+
+/* ---- Página ------------------------------------------------------------------
+   Medidas propias del panel. La barra de acciones queda fija abajo: su altura
+   reservada evita que tape el final de las columnas fijas y los avisos.        */
+.ms-admin-page {
+  --ms-admin-max: 1760px;
+  --ms-admin-side-w: 272px;
+  --ms-admin-preview-w: 424px;
+  --ms-admin-dock-h: 136px;
+  --ms-admin-tile-min: 248px;
+  --ms-admin-phone-w: 390px;
+  --ms-admin-thumb-lg: 88px;
+  --ms-admin-grip: 28px;
+  --ms-admin-logo-h: 24px;
+  --ms-admin-measure: 760px;
+  --ms-admin-sticky-top: calc(var(--ms-header-h) + var(--ms-sp-4));
+  display: flex;
+  flex-direction: column;
+}
+.ms-admin-page .ms-toasts { bottom: calc(var(--ms-admin-dock-h) + var(--ms-sp-4) + env(safe-area-inset-bottom, 0px)); }
+/* Al recibir el foco, un control nunca queda oculto tras la barra de acciones. */
+html:has(> .ms-admin-page) { scroll-padding-bottom: calc(var(--ms-sp-9) + var(--ms-sp-7)); }
+
+.ms-admin-skip {
+  position: absolute;
+  top: var(--ms-sp-3);
+  left: var(--ms-sp-4);
+  z-index: calc(var(--ms-z-header) + 1);
+  padding: var(--ms-sp-3) var(--ms-sp-4);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-cyan);
+  color: var(--ms-c-cyan-ink);
+  font: 700 var(--ms-fs-14) / 1.2 var(--ms-font-display);
+  transform: translateY(-300%);
+  transition: transform var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-admin-skip:focus-visible { transform: none; }
+
+/* ---- Barra superior ------------------------------------------------------------ */
+.ms-admin-bar {
+  position: relative;
+  z-index: var(--ms-z-header);
+  flex: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: var(--ms-border);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+}
+/* Línea de luz bajo la barra: separa la capa fija del contenido. */
+.ms-admin-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-c-cyan-a32) 30%, var(--ms-c-cyan-a32) 70%, transparent);
+  pointer-events: none;
+}
+.ms-admin-bar__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-3);
+  width: 100%;
+  max-width: calc(var(--ms-admin-max) + var(--ms-gutter) * 2);
+  min-height: calc(var(--ms-header-h) - 1px);
+  margin-inline: auto;
+  padding-inline: var(--ms-gutter);
+}
+.ms-admin-bar__brand { display: flex; align-items: center; gap: var(--ms-sp-3); min-width: 0; }
+.ms-admin-bar__logo { flex: none; width: auto; height: var(--ms-admin-logo-h); }
+.ms-admin-bar__title {
+  min-width: 0;
+  padding-left: var(--ms-sp-3);
+  border-left: var(--ms-border-strong);
+  overflow: hidden;
+  color: var(--ms-c-text-2);
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ms-admin-bar__meta { display: flex; flex: none; align-items: center; gap: var(--ms-sp-2); }
+.ms-admin-bar__session { display: none; align-items: center; min-width: 0; }
+.ms-admin-bar__store { padding-inline: var(--ms-sp-3); }
+
+/* Rótulos que en pantallas estrechas ceden su sitio al icono (siguen siendo
+   el nombre accesible del control). */
+.ms-admin-bar__store-label,
+.ms-admin-actions__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ms-admin-user {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ms-sp-2);
+  max-width: 28ch;
+  min-width: 0;
+  color: var(--ms-c-text-2);
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+}
+.ms-admin-user > .ms-icon { color: var(--ms-c-cyan); }
+.ms-admin-user__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 640px) {
+  .ms-admin-page { --ms-admin-logo-h: 28px; }
+  .ms-admin-bar__title { font-size: var(--ms-fs-16); }
+  .ms-admin-bar__session { display: inline-flex; }
+  .ms-admin-bar__store-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+@media (min-width: 900px) {
+  .ms-admin-page { --ms-admin-dock-h: 112px; }
+  .ms-admin-bar { position: sticky; top: 0; }
+}
+
+/* ---- Estados de página: carga, acceso restringido, error, vacío ----------------- */
+.ms-admin__state { flex: 1 1 auto; display: grid; place-items: center; padding-block: var(--ms-sp-7); }
+.ms-admin__state > .ms-empty { width: min(100%, 520px); animation: ms-fade-up var(--ms-dur-3) var(--ms-ease-out) both; }
+
+/* ---- Espacio de trabajo --------------------------------------------------------- */
+.ms-admin {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-sp-4);
+  width: 100%;
+  max-width: calc(var(--ms-admin-max) + var(--ms-gutter) * 2);
+  margin-inline: auto;
+  padding: var(--ms-sp-4) var(--ms-gutter) 0;
+}
+.ms-admin:focus-visible { outline: none; }
+.ms-admin__who { display: flex; }
+.ms-admin__note { align-items: center; }
+
+.ms-admin__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: var(--ms-sp-5);
+  align-items: start;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+/* Mientras se guarda, el borrador no se puede tocar. */
+.ms-admin__layout.is-locked { opacity: 0.55; pointer-events: none; }
+
+@media (min-width: 640px) {
+  .ms-admin__who { display: none; }
+}
+@media (min-width: 900px) {
+  .ms-admin { gap: var(--ms-sp-5); padding-top: var(--ms-sp-4); }
+  .ms-admin__layout { grid-template-columns: var(--ms-admin-side-w) minmax(0, 1fr); }
+}
+@media (min-width: 1200px) {
+  .ms-admin__layout { grid-template-columns: var(--ms-admin-side-w) minmax(0, 1fr) var(--ms-admin-preview-w); }
+  .ms-admin__layout[data-preview-width="desktop"] { grid-template-columns: var(--ms-admin-side-w) minmax(0, 1fr) minmax(0, 1.2fr); }
+}
+
+/* ---- Lista de productos (columna izquierda desde 900 px) ------------------------- */
+.ms-admin-side { display: none; }
+.ms-admin-side__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ms-sp-3); }
+.ms-admin-side__title { font: 600 var(--ms-fs-16) / var(--ms-lh-snug) var(--ms-font-display); }
+.ms-admin-side__count { color: var(--ms-c-text-3); font: 600 var(--ms-fs-14) / 1 var(--ms-font-display); }
+.ms-admin-side__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(var(--ms-sp-2) * -1);
+  padding: var(--ms-sp-2);
+  overflow-y: auto;
+}
+.ms-admin-side__list { display: grid; gap: var(--ms-sp-1); }
+.ms-admin-side__none { padding: var(--ms-sp-4) var(--ms-sp-2); color: var(--ms-c-text-3); font-size: var(--ms-fs-14); text-align: center; overflow-wrap: anywhere; }
+
+@media (min-width: 900px) {
+  .ms-admin-side {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    position: sticky;
+    top: var(--ms-admin-sticky-top);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ms-sp-3);
+    min-width: 0;
+    max-height: calc(100vh - var(--ms-admin-sticky-top) - var(--ms-admin-dock-h) - var(--ms-sp-4));
+    max-height: calc(100dvh - var(--ms-admin-sticky-top) - var(--ms-admin-dock-h) - var(--ms-sp-4));
+    padding: var(--ms-sp-4);
+  }
+}
+
+.ms-admin-product {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ms-sp-7) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ms-sp-3);
+  width: 100%;
+  padding: var(--ms-sp-2);
+  border-radius: var(--ms-r-md);
+  color: var(--ms-c-text-2);
+  text-align: left;
+  transition: transform var(--ms-dur-1) var(--ms-ease-out);
+}
+.ms-admin-product > * { position: relative; z-index: 1; }
+/* Capa iluminada: se enciende con opacidad al pasar el cursor y al seleccionar. */
+.ms-admin-product::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: inherit;
+  background: var(--ms-c-cyan-a08);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-admin-product:hover::after { opacity: 0.5; }
+.ms-admin-product[aria-current="true"]::after { opacity: 1; box-shadow: var(--ms-glow-sm); }
+.ms-admin-product:active { transform: scale(0.985); }
+.ms-admin-product__photo { width: var(--ms-sp-7); border-radius: var(--ms-r-sm); }
+.ms-admin-product__body { display: grid; gap: var(--ms-sp-1); min-width: 0; }
+.ms-admin-product__name {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ms-c-text);
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ms-admin-product__counts { color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.3; }
+.ms-admin-product__dot {
+  width: var(--ms-sp-2);
+  height: var(--ms-sp-2);
+  border-radius: 50%;
+  background: var(--ms-c-warning);
+  box-shadow: 0 0 var(--ms-sp-2) var(--ms-c-warning);
+}
+.ms-admin-product__photo.ms-photo--placeholder,
+.ms-admin-head__photo.ms-photo--placeholder { padding: 0; }
+
+/* Por debajo de 900 px la lista se convierte en un selector. */
+@media (min-width: 900px) {
+  .ms-admin-picker { display: none; }
+}
+
+/* ---- Editor ----------------------------------------------------------------------
+   Es un contenedor con nombre: sus piezas se adaptan al ancho de la columna,
+   que no depende solo del ancho de la ventana (lista y vista previa a los lados). */
+.ms-admin-editor {
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-sp-4);
+  min-width: 0;
+  container: ms-admin-editor / inline-size;
+}
+
+.ms-admin-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ms-sp-4);
+  padding: var(--ms-sp-4);
+}
+.ms-admin-head__photo { width: var(--ms-sp-8); border-radius: var(--ms-r-sm); }
+.ms-admin-head__body { display: grid; gap: var(--ms-sp-2); min-width: 0; }
+.ms-admin-head__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-sp-2) var(--ms-sp-3); min-height: var(--ms-sp-5); }
+.ms-admin-head__name { overflow-wrap: anywhere; }
+
+.ms-admin-editor__tabs .ms-tab { min-height: var(--ms-h-control); }
+.ms-admin-editor__panel { display: grid; gap: var(--ms-sp-4); min-width: 0; }
+.ms-admin-editor__panel.is-entering { animation: ms-fade-in var(--ms-dur-3) var(--ms-ease-out) both; }
+.ms-admin__layout[data-tab="preview"] .ms-admin-editor__panel { display: none; }
+
+@container ms-admin-editor (min-width: 560px) {
+  .ms-admin-head { gap: var(--ms-sp-5); padding: var(--ms-sp-5); }
+  .ms-admin-head__photo { width: var(--ms-admin-thumb-lg); }
+}
+@media (min-width: 900px) {
+  .ms-admin-editor { grid-column: 2; }
+  /* Las pestañas acompañan el desplazamiento de listas largas. */
+  .ms-admin-editor__tabs {
+    position: sticky;
+    top: calc(var(--ms-header-h) + var(--ms-sp-2));
+    z-index: 5;
+    background: var(--ms-c-surface-1);
+    box-shadow: var(--ms-shadow-1);
+  }
+}
+@media (min-width: 1200px) {
+  .ms-admin-editor__tab--preview { display: none; }
+}
+
+/* ---- Secciones dentro de una pestaña ---------------------------------------------- */
+.ms-admin-section { display: grid; gap: var(--ms-sp-4); min-width: 0; padding: var(--ms-sp-4); }
+.ms-admin-section__head { display: grid; gap: var(--ms-sp-1); }
+.ms-admin-section__title-row { display: flex; align-items: baseline; gap: var(--ms-sp-2); }
+.ms-admin-section__title { font: 600 var(--ms-fs-18) / var(--ms-lh-snug) var(--ms-font-display); }
+.ms-admin-section__count { color: var(--ms-c-text-3); font: 600 var(--ms-fs-14) / 1 var(--ms-font-display); }
+.ms-admin-section__hint { max-width: 68ch; color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.5; text-wrap: pretty; }
+.ms-admin-section__none {
+  padding: var(--ms-sp-5) var(--ms-sp-4);
+  border: 1px dashed var(--ms-c-line-strong);
+  border-radius: var(--ms-r-md);
+  color: var(--ms-c-text-3);
+  font-size: var(--ms-fs-14);
+  text-align: center;
+}
+.ms-admin-section__foot { display: flex; flex-wrap: wrap; gap: var(--ms-sp-2); }
+
+.ms-admin-errors { animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out) both; }
+.ms-admin-errors__body { display: grid; justify-items: start; gap: var(--ms-sp-2); min-width: 0; }
+.ms-admin-errors__list { display: grid; gap: var(--ms-sp-1); overflow-wrap: anywhere; }
+.ms-admin-errors__close { margin-left: calc(var(--ms-sp-3) * -1); }
+
+@container ms-admin-editor (min-width: 560px) {
+  .ms-admin-section { gap: var(--ms-sp-5); padding: var(--ms-sp-5); }
+}
+
+/* ---- Zona de carga de fotografías --------------------------------------------------- */
+.ms-admin-drop { position: relative; }
+.ms-admin-drop__zone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-5) var(--ms-sp-4);
+  border: 1px dashed var(--ms-c-cyan-a32);
+  border-radius: var(--ms-r-lg);
+  background: linear-gradient(180deg, var(--ms-c-cyan-a08), transparent);
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--ms-dur-2) var(--ms-ease-out);
+}
+/* Borde iluminado: aparece al pasar el cursor y al arrastrar archivos encima. */
+.ms-admin-drop__zone::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--ms-c-cyan);
+  border-radius: inherit;
+  box-shadow: var(--ms-glow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-admin-drop__zone:hover::after { opacity: 0.5; }
+.ms-admin-drop.is-over .ms-admin-drop__zone::after { opacity: 1; }
+.ms-admin-drop.is-over .ms-admin-drop__zone { transform: scale(1.01); }
+.ms-admin-drop__zone:active { transform: scale(0.99); }
+.ms-admin-drop__input:focus-visible + .ms-admin-drop__zone { box-shadow: var(--ms-ring); }
+.ms-admin-drop__icon {
+  display: grid;
+  place-items: center;
+  width: var(--ms-sp-7);
+  height: var(--ms-sp-7);
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: 50%;
+  background: var(--ms-c-cyan-a08);
+  color: var(--ms-c-cyan);
+  transition: transform var(--ms-dur-3) var(--ms-ease-spring);
+}
+.ms-admin-drop__zone:hover .ms-admin-drop__icon,
+.ms-admin-drop.is-over .ms-admin-drop__icon { transform: translateY(-3px); }
+.ms-admin-drop__title { color: var(--ms-c-text); font: 600 var(--ms-fs-18) / var(--ms-lh-snug) var(--ms-font-display); }
+.ms-admin-drop__hint { max-width: 52ch; color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.5; text-wrap: pretty; }
+
+/* ---- Piezas de la galería (fotografías y vídeos) --------------------------------------- */
+.ms-admin-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ms-admin-tile-min)), 1fr)); gap: var(--ms-sp-4); }
+/* El encuadre 4:3 de los vídeos pide algo más de ancho que las fotografías. */
+.ms-admin-media--videos { --ms-admin-tile-min: 280px; }
+
+.ms-admin-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+  padding: var(--ms-sp-3);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-lg);
+  background: var(--ms-c-surface-2);
+  box-shadow: var(--ms-shadow-1);
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out), transform var(--ms-dur-2) var(--ms-ease-out);
+}
+/* El contenido queda por encima del foco de luz que sigue al cursor (.ms-spot). */
+.ms-admin-tile > * { position: relative; z-index: 1; min-width: 0; }
+.ms-admin-tile::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: inherit;
+  box-shadow: var(--ms-glow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-admin-tile:hover::after,
+.ms-admin-tile:focus-within::after { opacity: 1; }
+.ms-admin-tile:hover .ms-photo > img { transform: scale(1.04); }
+.ms-admin-tile.is-new { animation: ms-scale-in var(--ms-dur-3) var(--ms-ease-out) both; }
+.ms-admin-tile.is-dragging { opacity: 0.4; transform: scale(0.98); }
+
+.ms-admin-tile__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-sp-2); min-height: var(--ms-admin-grip); }
+/* El asa solo existe donde hay ratón: en pantallas táctiles se reordena con los botones. */
+.ms-admin-tile__grip {
+  display: none;
+  place-items: center;
+  width: var(--ms-admin-grip);
+  height: var(--ms-admin-grip);
+  margin-left: calc(var(--ms-sp-1) * -1);
+  border-radius: var(--ms-r-sm);
+  color: var(--ms-c-text-3);
+  cursor: grab;
+}
+.ms-admin-tile__grip:hover { background: var(--ms-c-cyan-a08); color: var(--ms-c-cyan); }
+.ms-admin-tile__grip:active { cursor: grabbing; }
+.ms-admin-tile__pos {
+  display: grid;
+  place-items: center;
+  min-width: var(--ms-sp-5);
+  height: var(--ms-sp-5);
+  padding-inline: var(--ms-sp-1);
+  border: var(--ms-border-strong);
+  border-radius: var(--ms-r-pill);
+  color: var(--ms-c-text-2);
+  font: 600 var(--ms-fs-14) / 1 var(--ms-font-display);
+}
+.ms-admin-tile__badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ms-sp-1); margin-left: auto; }
+
+.ms-admin-tile__stage { overflow: hidden; border-radius: var(--ms-r-md); }
+.ms-admin-tile__video {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-bg);
+}
+.ms-admin-tile__video > video { width: 100%; height: 100%; object-fit: contain; }
+.ms-admin-tile__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: var(--ms-sp-7);
+  height: var(--ms-sp-7);
+  margin: auto;
+  border: 1px solid var(--ms-c-cyan-a32);
+  border-radius: 50%;
+  background: var(--ms-glass);
+  box-shadow: var(--ms-glow-sm);
+  color: var(--ms-c-cyan);
+  pointer-events: none;
+}
+
+/* Velo de subida o de error sobre la imagen. */
+.ms-admin-tile__veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--ms-sp-2);
+  padding: var(--ms-sp-3);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+  color: var(--ms-c-text);
+  font: 600 var(--ms-fs-14) / 1.35 var(--ms-font-display);
+  text-align: center;
+  animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out) both;
+}
+.ms-admin-tile__veil--error > .ms-icon { color: var(--ms-c-danger); }
+.ms-admin-tile__veil-text { max-width: 24ch; }
+.ms-admin-tile__progress {
+  width: min(100%, 160px);
+  height: var(--ms-sp-1);
+  overflow: hidden;
+  border-radius: var(--ms-r-pill);
+  background: var(--ms-c-line-strong);
+}
+.ms-admin-tile__progress.is-indeterminate { display: none; }
+.ms-admin-tile__progress-bar {
+  display: block;
+  height: 100%;
+  background: var(--ms-c-cyan);
+  transform: scaleX(var(--ms-admin-progress, 0));
+  transform-origin: left center;
+  transition: transform var(--ms-dur-2) var(--ms-ease-out);
+}
+
+.ms-admin-tile__meta { overflow: hidden; color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.ms-admin-tile__meta:empty { display: none; }
+.ms-admin-tile__body { display: grid; gap: var(--ms-sp-3); }
+.ms-admin-tile__notice { color: var(--ms-c-danger); font-size: var(--ms-fs-14); line-height: 1.4; overflow-wrap: anywhere; }
+.ms-admin-tile__actions { display: grid; gap: var(--ms-sp-2); }
+.ms-admin-tile__order,
+.ms-admin-tile__manage { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-sp-2); }
+.ms-admin-tile__order > .ms-btn,
+.ms-admin-tile__manage > .ms-btn { flex: 1 1 auto; padding-inline: var(--ms-sp-3); }
+.ms-admin-tile__rule { color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.4; }
+
+/* Indicador del punto donde caerá la pieza arrastrada: vertical entre columnas,
+   horizontal (--stacked) cuando las piezas van una debajo de otra. */
+.ms-admin-tile__drop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--ms-sp-2) * -1 - 2px);
+  z-index: 3;
+  width: 3px;
+  border-radius: var(--ms-r-pill);
+  background: var(--ms-c-cyan);
+  box-shadow: 0 0 var(--ms-sp-3) var(--ms-c-cyan);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-1) var(--ms-ease-out);
+}
+.ms-admin-tile.is-drop-before > .ms-admin-tile__drop,
+.ms-admin-tile.is-drop-after > .ms-admin-tile__drop { opacity: 1; }
+.ms-admin-tile.is-drop-after > .ms-admin-tile__drop { right: calc(var(--ms-sp-2) * -1 - 2px); left: auto; }
+.ms-admin-tile.is-drop-stacked > .ms-admin-tile__drop { top: calc(var(--ms-sp-2) * -1 - 2px); right: 0; bottom: auto; left: 0; width: auto; height: 3px; }
+.ms-admin-tile.is-drop-stacked.is-drop-after > .ms-admin-tile__drop { top: auto; bottom: calc(var(--ms-sp-2) * -1 - 2px); }
+
+@media (hover: hover) and (pointer: fine) {
+  .ms-admin-tile__grip { display: grid; }
+}
+
+/* ---- Confirmación en línea (eliminar, descartar) ------------------------------------------ */
+.ms-admin-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-sp-2);
+  min-width: 0;
+  padding: var(--ms-sp-3);
+  border: var(--ms-border-strong);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-danger-a14);
+  animation: ms-fade-in var(--ms-dur-2) var(--ms-ease-out) both;
+}
+.ms-admin-confirm__text { flex: 1 1 100%; color: var(--ms-c-text); font: 600 var(--ms-fs-14) / 1.35 var(--ms-font-display); }
+.ms-admin-confirm > .ms-btn { flex: 1 1 auto; padding-inline: var(--ms-sp-3); }
+
+/* Botón que abre el selector de archivos: la etiqueta envuelve al campo real. */
+.ms-admin-file { cursor: pointer; }
+.ms-admin-file:has(input:focus-visible) { box-shadow: var(--ms-ring); }
+
+/* ---- Formulario «Añadir vídeo» ----------------------------------------------------------------- */
+.ms-admin-video-form {
+  position: relative;
+  display: grid;
+  gap: var(--ms-sp-4);
+  min-width: 0;
+  padding: var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-lg);
+  background: var(--ms-c-surface-2);
+}
+.ms-admin-video-form::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--ms-c-cyan);
+  border-radius: inherit;
+  box-shadow: var(--ms-glow-md);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-admin-video-form.is-over::after { opacity: 1; }
+.ms-admin-video-form__title { font: 600 var(--ms-fs-16) / var(--ms-lh-snug) var(--ms-font-display); }
+.ms-admin-video-form__sources { display: grid; gap: var(--ms-sp-4); min-width: 0; }
+.ms-admin-video-form__source { display: grid; align-content: start; justify-items: start; min-width: 0; }
+.ms-admin-video-form__source > .ms-field { width: 100%; }
+.ms-admin-video-form__url { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ms-sp-2); }
+.ms-admin-optional { color: var(--ms-c-text-3); font-weight: 400; }
+
+@container ms-admin-editor (min-width: 640px) {
+  .ms-admin-video-form__sources { grid-template-columns: auto minmax(0, 1fr); gap: var(--ms-sp-5); }
+}
+
+/* ---- Campos y filas editables ---------------------------------------------------------------------- */
+/* En columnas muy anchas los textos conservan una medida cómoda de lectura. */
+.ms-admin-section > .ms-field,
+.ms-admin-rows,
+.ms-admin-blocks { width: 100%; max-width: var(--ms-admin-measure); }
+.ms-admin-field-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--ms-sp-1) var(--ms-sp-3); }
+.ms-admin-counter { margin-left: auto; color: var(--ms-c-text-3); font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display); }
+.ms-admin-counter.is-over { color: var(--ms-c-warning); }
+.ms-admin-textarea--long { min-height: 220px; }
+
+.ms-admin-rows { display: grid; gap: var(--ms-sp-3); }
+.ms-admin-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--ms-sp-3);
+  padding: var(--ms-sp-3);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-surface-2);
+}
+.ms-admin-row__index {
+  display: grid;
+  place-items: center;
+  min-width: var(--ms-sp-5);
+  height: var(--ms-sp-5);
+  border: var(--ms-border-strong);
+  border-radius: var(--ms-r-pill);
+  color: var(--ms-c-text-3);
+  font: 600 var(--ms-fs-14) / 1 var(--ms-font-display);
+}
+.ms-admin-row__fields { position: relative; display: grid; gap: var(--ms-sp-3); min-width: 0; }
+.ms-admin-row__tools { grid-column: 2; display: flex; align-items: center; justify-content: flex-end; gap: var(--ms-sp-1); }
+
+.ms-admin-blocks { display: grid; gap: var(--ms-sp-3); }
+.ms-admin-block {
+  display: grid;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+  padding: var(--ms-sp-4);
+  border: var(--ms-border);
+  border-radius: var(--ms-r-lg);
+  background: var(--ms-c-surface-2);
+}
+.ms-admin-block__head { display: flex; align-items: center; justify-content: space-between; gap: var(--ms-sp-3); }
+
+/* Con espacio suficiente cada fila ocupa una sola línea; las etiquetas visibles
+   quedan solo en la primera y hacen de cabecera de columna. */
+@container ms-admin-editor (min-width: 600px) {
+  .ms-admin-rows { gap: var(--ms-sp-2); }
+  .ms-admin-row { grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; padding: 0; border: 0; background: none; }
+  .ms-admin-row--pair > .ms-admin-row__fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+  .ms-admin-row__index { align-self: end; margin-block: calc((var(--ms-h-control) - var(--ms-sp-5)) / 2); }
+  .ms-admin-row__tools { grid-column: auto; height: var(--ms-h-control); }
+  .ms-admin-row:not(:first-child) .ms-field__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ms-admin-row .ms-field { position: relative; }
+}
+
+/* ---- Vista previa en vivo ---------------------------------------------------------------------------
+   Por debajo de 1200 px es una pestaña del editor; desde ahí, la tercera columna. */
+.ms-admin-preview {
+  grid-row: 2;
+  display: none;
+  flex-direction: column;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+  margin-top: var(--ms-sp-4);
+  padding: var(--ms-sp-3);
+}
+.ms-admin__layout[data-tab="preview"] .ms-admin-preview { display: flex; }
+.ms-admin-preview__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ms-sp-2) var(--ms-sp-3); padding: var(--ms-sp-1) var(--ms-sp-1) 0; }
+.ms-admin-preview__title { font: 600 var(--ms-fs-16) / var(--ms-lh-snug) var(--ms-font-display); }
+.ms-admin-preview__widths { display: flex; gap: var(--ms-sp-1); }
+.ms-admin-preview__widths > .ms-chip { min-height: var(--ms-h-control); }
+.ms-admin-preview__viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-c-bg);
+}
+/* El marco fija el ancho al que responde la ficha (que es su propio contenedor
+   de consultas): 390 px en «Móvil», todo el ancho del panel en «Escritorio».
+   Lleva el mismo fondo que el diálogo de la tienda donde se abre la ficha. */
+.ms-admin-preview__frame {
+  width: min(var(--ms-admin-phone-w), 100%);
+  min-height: 100%;
+  margin-inline: auto;
+  background: linear-gradient(180deg, var(--ms-c-surface-1), var(--ms-c-bg-raised));
+  box-shadow: 0 0 0 1px var(--ms-c-line);
+}
+.ms-admin__layout[data-preview-width="desktop"] .ms-admin-preview__frame { width: 100%; box-shadow: none; }
+.ms-admin-preview__mount { min-width: 0; }
+.ms-admin-preview__note { margin: var(--ms-sp-3); }
+.ms-admin-preview__hint { padding-inline: var(--ms-sp-1); color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.4; }
+
+@media (min-width: 900px) {
+  .ms-admin-preview { grid-column: 2; }
+}
+@media (min-width: 1200px) {
+  .ms-admin-preview {
+    grid-column: 3;
+    grid-row: 1;
+    position: sticky;
+    top: var(--ms-admin-sticky-top);
+    display: flex;
+    max-height: calc(100vh - var(--ms-admin-sticky-top) - var(--ms-admin-dock-h) - var(--ms-sp-4));
+    max-height: calc(100dvh - var(--ms-admin-sticky-top) - var(--ms-admin-dock-h) - var(--ms-sp-4));
+    margin-top: 0;
+  }
+}
+
+/* ---- Barra de acciones (fija abajo) --------------------------------------------------------------------- */
+.ms-admin-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: calc(var(--ms-z-header) - 10);
+  display: grid;
+  gap: var(--ms-sp-3);
+  margin: auto calc(var(--ms-gutter) * -1) 0;
+  padding: var(--ms-sp-3) var(--ms-gutter) calc(var(--ms-sp-3) + env(safe-area-inset-bottom, 0px));
+  border-top: var(--ms-border-strong);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+}
+.ms-admin-actions:empty { display: none; }
+/* Con cambios pendientes el borde superior se ilumina. */
+.ms-admin-actions::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ms-c-cyan) 30%, var(--ms-c-cyan) 70%, transparent);
+  box-shadow: 0 0 var(--ms-sp-3) var(--ms-c-cyan-a32);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-admin-actions.is-dirty::before { opacity: 1; }
+.ms-admin-actions__inner { display: grid; gap: var(--ms-sp-2); min-width: 0; }
+.ms-admin-actions__status { display: flex; align-items: center; gap: var(--ms-sp-2); min-width: 0; color: var(--ms-c-text-2); font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display); }
+.ms-admin-actions__dot { flex: none; width: var(--ms-sp-2); height: var(--ms-sp-2); border-radius: 50%; background: var(--ms-c-text-3); }
+.ms-admin-actions.is-dirty .ms-admin-actions__dot {
+  background: var(--ms-c-warning);
+  box-shadow: 0 0 var(--ms-sp-2) var(--ms-c-warning);
+  animation: ms-glow-pulse calc(var(--ms-dur-4) * 4) var(--ms-ease-in-out) infinite;
+}
+.ms-admin-actions__state { flex: none; }
+.ms-admin-actions__product { min-width: 0; overflow: hidden; color: var(--ms-c-text-3); font-family: var(--ms-font-body); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.ms-admin-actions__product::before { content: "·"; margin-right: var(--ms-sp-2); }
+/* En móvil: dos iconos, el botón principal a todo el ancho restante y, debajo,
+   la nota que lo acompaña ocupando la fila completa. */
+.ms-admin-actions__buttons { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: var(--ms-sp-2); min-width: 0; }
+.ms-admin-actions__tool { width: var(--ms-h-control); padding-inline: 0; }
+.ms-admin-actions__save { display: contents; }
+.ms-admin-actions__save .ms-icon { display: none; }
+.ms-admin-actions__note { grid-column: 1 / -1; color: var(--ms-c-text-3); font-size: var(--ms-fs-14); line-height: 1.35; }
+.ms-admin-actions__buttons > .ms-admin-confirm { grid-column: 1 / -1; }
+.ms-admin-actions__error { align-items: center; }
+
+@media (min-width: 640px) {
+  .ms-admin-actions__save .ms-icon { display: block; }
+}
+@media (min-width: 900px) {
+  /* En escritorio la barra flota como un panel propio sobre el lienzo. */
+  .ms-admin-actions {
+    bottom: var(--ms-sp-4);
+    margin: auto 0 var(--ms-sp-4);
+    padding: var(--ms-sp-3) var(--ms-sp-4);
+    border: var(--ms-border-strong);
+    border-radius: var(--ms-r-lg);
+    box-shadow: var(--ms-shadow-2);
+  }
+  .ms-admin-actions::before { inset: -1px var(--ms-sp-4) auto; }
+  .ms-admin-actions__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ms-sp-4); }
+  .ms-admin-actions__buttons { display: flex; align-items: flex-start; }
+  .ms-admin-actions__tool { flex: none; width: auto; padding-inline: var(--ms-sp-3); }
+  .ms-admin-actions__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .ms-admin-actions__save { flex: none; display: grid; justify-items: end; gap: var(--ms-sp-1); min-width: 0; }
+  .ms-admin-actions__note { max-width: 28ch; text-align: right; }
+  .ms-admin-confirm--inline { flex-wrap: nowrap; padding: var(--ms-sp-2) var(--ms-sp-2) var(--ms-sp-2) var(--ms-sp-4); }
+  .ms-admin-confirm--inline > .ms-admin-confirm__text { flex: 1 1 auto; }
+  .ms-admin-confirm--inline > .ms-btn { flex: none; }
+}
+@media (min-width: 1200px) {
+  .ms-admin-actions__buttons { align-items: center; }
+  .ms-admin-actions__save { display: flex; flex-direction: row-reverse; align-items: center; gap: var(--ms-sp-3); }
+}
+
+/* ---- Diálogo con los datos en JSON (alternativa cuando no se puede copiar) ---------------------------- */
+.ms-admin-json { --ms-dialog-w: 680px; }
+.ms-admin-json__body { display: grid; align-content: start; gap: var(--ms-sp-4); }
+.ms-admin-json__text { min-height: 280px; line-height: 1.5; tab-size: 2; white-space: pre; }
+.ms-admin-json__status { min-height: 1.5em; color: var(--ms-c-text-2); font-size: var(--ms-fs-14); }
+.ms-admin-json__foot { display: flex; justify-content: flex-end; gap: var(--ms-sp-2); }
+
+/* ---- Densidad ---------------------------------------------------------------------------------------------
+   Los controles miden 44 px por defecto (objetivo táctil). Solo con ratón y
+   pantalla amplia se compactan a 36 px los grupos marcados y los conmutadores. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .ms-admin-dense .ms-btn { min-height: var(--ms-h-control-sm); font-size: var(--ms-fs-14); }
+  .ms-admin-dense .ms-icon-btn { width: var(--ms-h-control-sm); height: var(--ms-h-control-sm); }
+  .ms-admin-editor__tabs .ms-tab,
+  .ms-admin-preview__widths > .ms-chip { min-height: var(--ms-h-control-sm); }
+}

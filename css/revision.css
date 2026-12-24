@@ -1,0 +1,276 @@
+/* ==========================================================================
+   MattSUP · Hoja de revisión de la propuesta
+   Requiere: tokens.css, base.css, components.css, motion.css
+   Índice: página · barra superior · controles · alcance de la propuesta ·
+           escenario y marco del dispositivo
+   ========================================================================== */
+
+/* ---- Página ------------------------------------------------------------------
+   La barra de desplazamiento queda siempre reservada: el ancho disponible no
+   cambia cuando el marco crece y la escala no oscila al recalcularse.          */
+.ms-review-root { overflow-y: scroll; }
+.ms-review {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.ms-review__main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ---- Barra superior ------------------------------------------------------------ */
+.ms-review__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-sp-3);
+  min-height: 56px;
+  padding: env(safe-area-inset-top, 0px) max(var(--ms-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--ms-gutter), env(safe-area-inset-left, 0px));
+  border-bottom: var(--ms-border);
+  background: var(--ms-glass);
+  -webkit-backdrop-filter: var(--ms-blur);
+  backdrop-filter: var(--ms-blur);
+}
+.ms-review__logo { flex: none; width: auto; height: 24px; }
+.ms-review__title {
+  min-width: 0;
+  padding-left: var(--ms-sp-3);
+  border-left: var(--ms-border-strong);
+  font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display);
+  letter-spacing: -0.01em;
+  color: var(--ms-c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- Controles -------------------------------------------------------------------
+   Móvil: grupos apilados a todo el ancho. Desde 700 px: una fila que envuelve,
+   con cada grupo bajo su etiqueta y todos alineados por la base.               */
+.ms-review__controls {
+  display: grid;
+  gap: var(--ms-sp-4);
+  padding: var(--ms-sp-4) var(--ms-gutter) 0;
+}
+.ms-review__group {
+  display: grid;
+  gap: var(--ms-sp-2);
+  min-width: 0;
+}
+/* En pantallas estrechas el propio teléfono es el dispositivo: sin selector. */
+.ms-review__group--devices { display: none; }
+.ms-review__tab { min-height: var(--ms-h-control); }
+/* Sin icono en pantallas estrechas para que las tres pestañas quepan mejor. */
+.ms-review__tab-icon { display: none; }
+.ms-review__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-sp-2);
+}
+.ms-review__chip { min-height: var(--ms-h-control); }
+.ms-review__store {
+  display: grid;
+  gap: var(--ms-sp-3);
+  min-width: 0;
+}
+.ms-review__demo {
+  align-items: center;
+  min-height: var(--ms-h-control);
+  padding: var(--ms-sp-1) var(--ms-sp-4) var(--ms-sp-1) var(--ms-sp-3);
+}
+.ms-review__demo-title {
+  display: block;
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  color: var(--ms-c-text);
+}
+.ms-review__demo-note {
+  display: block;
+  font-size: var(--ms-fs-14);
+  line-height: 1.3;
+  color: var(--ms-c-text-3);
+}
+@media (min-width: 700px) {
+  .ms-review__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ms-sp-4) var(--ms-sp-6);
+  }
+  .ms-review__group--devices { display: grid; }
+  .ms-review__tab-icon { display: block; }
+  .ms-review__store {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--ms-sp-3) var(--ms-sp-4);
+  }
+  .ms-review__select { min-width: 208px; }
+}
+@media (min-width: 700px) and (pointer: fine) {
+  /* Con puntero fino la pestaña vuelve a 36 px y su caja iguala los 44 px del resto. */
+  .ms-review__tab { min-height: var(--ms-h-control-sm); }
+}
+
+/* ---- Alcance de la propuesta (panel plegable) --------------------------------------- */
+.ms-review__info {
+  margin: var(--ms-sp-4) var(--ms-gutter) 0;
+  border: var(--ms-border);
+  border-radius: var(--ms-r-md);
+  background: var(--ms-glass);
+}
+/* La fila flexible va en un elemento interior: no todos los navegadores
+   admiten display:flex directamente en <summary>.                             */
+.ms-review__info-summary {
+  display: block;
+  border-radius: inherit;
+  color: var(--ms-c-text-2);
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-review__info-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-sp-2);
+  min-height: var(--ms-h-control);
+  padding: var(--ms-sp-2) var(--ms-sp-4);
+}
+.ms-review__info-summary::-webkit-details-marker { display: none; }
+.ms-review__info-summary:hover { color: var(--ms-c-text); }
+.ms-review__info-summary:active { color: var(--ms-c-cyan-soft); }
+.ms-review__info-icon { color: var(--ms-c-cyan); }
+.ms-review__info-chevron {
+  margin-left: auto;
+  transition: transform var(--ms-dur-2) var(--ms-ease-out);
+}
+.ms-review__info[open] .ms-review__info-chevron { transform: rotate(180deg); }
+.ms-review__info[open] .ms-review__info-summary { color: var(--ms-c-text); }
+.ms-review__info-body {
+  display: grid;
+  gap: var(--ms-sp-5);
+  padding: var(--ms-sp-2) var(--ms-sp-4) var(--ms-sp-5);
+}
+.ms-review__info[open] .ms-review__info-body { animation: ms-fade-up var(--ms-dur-3) var(--ms-ease-out) both; }
+@media (min-width: 900px) {
+  .ms-review__info-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ms-sp-6);
+  }
+}
+.ms-review__info-col {
+  display: grid;
+  gap: var(--ms-sp-3);
+  align-content: start;
+  min-width: 0;
+}
+.ms-review__info-title {
+  font: 600 var(--ms-fs-16) / 1.3 var(--ms-font-display);
+  color: var(--ms-c-text);
+}
+.ms-review__list {
+  display: grid;
+  gap: var(--ms-sp-2);
+}
+.ms-review__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ms-sp-2);
+  align-items: start;
+  font-size: var(--ms-fs-14);
+  line-height: 1.5;
+  color: var(--ms-c-text-2);
+}
+.ms-review__item-icon {
+  margin-top: 3px;
+  color: var(--ms-c-success);
+}
+.ms-review__item-icon--pending { color: var(--ms-c-blue-soft); }
+
+/* ---- Escenario ------------------------------------------------------------------------ */
+.ms-review__stage {
+  flex: 1 1 auto;
+  display: grid;
+  gap: var(--ms-sp-3);
+  align-content: start;
+  min-width: 0;
+  padding-block: var(--ms-sp-4) var(--ms-sp-5);
+}
+.ms-review__stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-sp-2) var(--ms-sp-4);
+  min-height: var(--ms-h-control);
+  padding-inline: var(--ms-gutter);
+}
+.ms-review__dims {
+  font: 600 var(--ms-fs-14) / 1.3 var(--ms-font-display);
+  letter-spacing: 0.02em;
+  color: var(--ms-c-text-2);
+}
+.ms-review__open { display: flex; }
+.ms-review__open-link { min-height: var(--ms-h-control); }
+.ms-review__noscript { margin-inline: var(--ms-gutter); }
+
+/* El marco se sale de su caja antes de escalarse; el recorte horizontal evita
+   cualquier desplazamiento lateral de la página. En móvil va de borde a borde. */
+.ms-review__viewport {
+  min-width: 0;
+  overflow-x: clip;
+}
+@media (min-width: 700px) {
+  .ms-review__viewport { padding: 0 var(--ms-gutter) var(--ms-sp-5); }
+}
+
+/* Reserva el alto ya escalado (lo fija js/revision.js); el marco se posiciona
+   en absoluto porque la transformación no altera el flujo del documento.      */
+.ms-review__scaler {
+  position: relative;
+  min-height: 60vh;
+  min-height: 60dvh;
+}
+/* Sin borde: el contorno es una sombra para que el marco mida exactamente
+   los píxeles del dispositivo elegido.                                        */
+.ms-review__device {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  margin-left: -50%;
+  overflow: hidden;
+  background: var(--ms-c-bg);
+  box-shadow: 0 0 0 1px var(--ms-c-line-strong);
+  transform-origin: top center;
+}
+@media (min-width: 700px) {
+  .ms-review__device {
+    border-radius: var(--ms-r-md);
+    box-shadow: 0 0 0 1px var(--ms-c-line-strong), var(--ms-shadow-2);
+  }
+  .ms-review__device--tablet { border-radius: var(--ms-r-lg); }
+  .ms-review__device--movil { border-radius: var(--ms-r-xl); }
+}
+.ms-review__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--ms-c-bg);
+}
+/* Esqueleto sobre el marco hasta que la vista termina de cargar */
+.ms-review__skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 0;
+  background-color: var(--ms-c-surface-1);
+  transition: opacity var(--ms-dur-3) var(--ms-ease-out);
+}
+.ms-review__skeleton.is-leaving { opacity: 0; }

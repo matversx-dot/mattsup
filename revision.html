@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es" data-ms-base="">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rediseño premium MattSUP</title>
+  <meta name="claude:search" content="Propuesta de rediseño premium de la tienda MattSUP con estética oscura y acentos cian. Permite revisar la tienda, la ficha de producto, el panel de compra, el chat, el panel administrativo y el kit de afiches en tamaños de escritorio, laptop, tablet y móvil. Incluye estados de carga, vacío y error del catálogo.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05080d">
+
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/motion.css">
+  <link rel="stylesheet" href="css/revision.css">
+
+  <!-- Sin JavaScript no hay marco que mostrar: queda solo el aviso. -->
+  <noscript><style>.ms-review__viewport, .ms-review__stage-head { display: none; }</style></noscript>
+
+  <script defer src="js/core/core.js"></script>
+  <script defer src="js/core/icons.js"></script>
+  <script defer src="js/revision.js"></script>
+</head>
+<body>
+  <div class="ms-review" id="ms-review">
+
+    <header class="ms-review__bar">
+      <img class="ms-review__logo" src="assets/img/logo-mattsup.png" alt="MattSUP" width="264" height="76" decoding="async">
+      <h1 class="ms-review__title">Propuesta de rediseño</h1>
+    </header>
+
+    <main class="ms-review__main">
+
+      <!-- ================= Controles ================= -->
+      <section class="ms-review__controls" aria-label="Opciones de revisión">
+        <div class="ms-review__group">
+          <span class="ms-tag" id="ms-review-view-label">Vista</span>
+          <div class="ms-tabs" id="ms-review-tabs" role="tablist" aria-labelledby="ms-review-view-label">
+            <button type="button" class="ms-tab ms-review__tab" role="tab" id="ms-review-tab-tienda" data-ms-review-view="tienda" aria-controls="ms-review-stage" aria-selected="true">
+              <svg class="ms-icon ms-icon--sm ms-review__tab-icon" aria-hidden="true" focusable="false"><use href="#ms-i-store"/></svg>
+              <span>Tienda</span>
+            </button>
+            <button type="button" class="ms-tab ms-review__tab" role="tab" id="ms-review-tab-admin" data-ms-review-view="admin" aria-controls="ms-review-stage" aria-selected="false" tabindex="-1">
+              <svg class="ms-icon ms-icon--sm ms-review__tab-icon" aria-hidden="true" focusable="false"><use href="#ms-i-sliders"/></svg>
+              <span>Panel administrativo</span>
+            </button>
+            <button type="button" class="ms-tab ms-review__tab" role="tab" id="ms-review-tab-afiches" data-ms-review-view="afiches" aria-controls="ms-review-stage" aria-selected="false" tabindex="-1">
+              <svg class="ms-icon ms-icon--sm ms-review__tab-icon" aria-hidden="true" focusable="false"><use href="#ms-i-image"/></svg>
+              <span>Kit de afiches</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="ms-review__group ms-review__group--devices" role="group" aria-labelledby="ms-review-device-label">
+          <span class="ms-tag" id="ms-review-device-label">Dispositivo</span>
+          <div class="ms-review__chips">
+            <button type="button" class="ms-chip ms-review__chip" data-ms-review-device="escritorio" aria-pressed="true">Escritorio</button>
+            <button type="button" class="ms-chip ms-review__chip" data-ms-review-device="laptop" aria-pressed="false">Laptop <span class="ms-chip__count">1280</span></button>
+            <button type="button" class="ms-chip ms-review__chip" data-ms-review-device="tablet" aria-pressed="false">Tablet <span class="ms-chip__count">820</span></button>
+            <button type="button" class="ms-chip ms-review__chip" data-ms-review-device="movil" aria-pressed="false">Móvil <span class="ms-chip__count">390</span></button>
+          </div>
+        </div>
+
+        <div class="ms-review__store" id="ms-review-store">
+          <div class="ms-review__group">
+            <label class="ms-tag" for="ms-review-catalog">Estado del catálogo</label>
+            <select class="ms-select ms-review__select" id="ms-review-catalog" name="catalogo">
+              <option value="productos">Con productos</option>
+              <option value="cargando">Cargando</option>
+              <option value="vacio">Sin productos</option>
+              <option value="error">Error de carga</option>
+            </select>
+          </div>
+          <label class="ms-choice ms-review__demo">
+            <input type="checkbox" id="ms-review-demo" name="disponibilidad">
+            <span>
+              <span class="ms-review__demo-title">Sellos de disponibilidad de ejemplo</span>
+              <span class="ms-review__demo-note">Datos de ejemplo solo para revisar el diseño</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <!-- ================= Alcance de la propuesta ================= -->
+      <details class="ms-review__info" id="ms-review-info">
+        <summary class="ms-review__info-summary" id="ms-review-info-summary">
+          <span class="ms-review__info-row">
+            <svg class="ms-icon ms-review__info-icon" aria-hidden="true" focusable="false"><use href="#ms-i-info"/></svg>
+            <span>Qué funciona y qué queda por conectar</span>
+            <svg class="ms-icon ms-review__info-chevron" aria-hidden="true" focusable="false"><use href="#ms-i-chevron-down"/></svg>
+          </span>
+        </summary>
+        <div class="ms-review__info-body">
+          <section class="ms-review__info-col" aria-labelledby="ms-review-works-title">
+            <h2 class="ms-review__info-title" id="ms-review-works-title">Funciona en esta propuesta</h2>
+            <ul class="ms-review__list">
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Navegación y animaciones.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Catálogo con filtros, búsqueda y orden.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Ficha con galería, ampliación y espacios provisionales identificados.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Carrito.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Panel de compra con validación.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Envío del pedido por WhatsApp (el flujo de la tienda publicada).</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Chat con respuestas de la base de conocimiento.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon" aria-hidden="true" focusable="false"><use href="#ms-i-check"/></svg><span>Kit de afiches con descarga.</span></li>
+            </ul>
+          </section>
+          <section class="ms-review__info-col" aria-labelledby="ms-review-pending-title">
+            <h2 class="ms-review__info-title" id="ms-review-pending-title">Queda por conectar</h2>
+            <p class="ms-note ms-note--integration">
+              <svg class="ms-icon" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg>
+              <span><strong>Puntos de integración.</strong> Estas partes necesitan el backend del proyecto; en la propuesta están señaladas y no simulan resultados.</span>
+            </p>
+            <ul class="ms-review__list">
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon ms-review__item-icon--pending" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg><span>Catálogo dinámico.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon ms-review__item-icon--pending" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg><span>Registro del pedido en el backend, costo de envío y agencias Shalom.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon ms-review__item-icon--pending" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg><span>Lógica comercial del chat.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon ms-review__item-icon--pending" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg><span>Sesión, guardado y subida de medios del panel administrativo.</span></li>
+              <li class="ms-review__item"><svg class="ms-icon ms-icon--sm ms-review__item-icon ms-review__item-icon--pending" aria-hidden="true" focusable="false"><use href="#ms-i-link"/></svg><span>Reseñas reales.</span></li>
+            </ul>
+          </section>
+        </div>
+      </details>
+
+      <!-- ================= Escenario ================= -->
+      <section class="ms-review__stage" id="ms-review-stage" role="tabpanel" aria-labelledby="ms-review-tab-tienda">
+        <div class="ms-review__stage-head">
+          <p class="ms-review__dims ms-num" id="ms-review-dims" aria-live="polite"></p>
+          <div class="ms-review__open" id="ms-review-open"></div>
+        </div>
+
+        <noscript>
+          <p class="ms-note ms-note--warning ms-review__noscript">
+            <svg class="ms-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/></svg>
+            <span>Activa JavaScript en tu navegador para revisar la propuesta.</span>
+          </p>
+        </noscript>
+
+        <div class="ms-review__viewport">
+          <div class="ms-review__scaler" id="ms-review-scaler">
+            <div class="ms-review__device" id="ms-review-device">
+              <div class="ms-skeleton ms-review__skeleton" id="ms-review-skeleton" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <p class="ms-sr-only" id="ms-review-status" role="status"></p>
+      </section>
+
+    </main>
+  </div>
+</body>
+</html>
